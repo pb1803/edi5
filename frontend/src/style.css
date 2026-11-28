@@ -1,0 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body { background:#f3f5f8;color:#172235;font-family:system-ui,sans-serif; }
+.panel { @apply bg-white border border-slate-200 rounded-xl p-5 shadow-sm; }
+button { @apply rounded-lg px-4 py-2 bg-indigo-700 text-white font-medium disabled:opacity-50; }
+th,td { @apply text-left px-3 py-2 border-b border-slate-100; }

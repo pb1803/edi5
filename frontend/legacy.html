@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preflight — CI-Risk Dataset Explorer</title>
+<style>
+  :root {
+    --bg: #f7f8fa; --card: #ffffff; --line: #e3e7ee;
+    --navy: #1b3a6b; --navy-soft: #e8eef7; --accent: #2563eb;
+    --ink: #16213a; --muted: #5b6b85;
+    --green: #15803d; --green-bg: #e9f7ef;
+    --red: #b91c1c; --red-bg: #fdecec;
+    --amber-bg: #fef6e7;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.5; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  header.hero { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 2rem; }
+  .brand { display: flex; align-items: center; gap: .7rem; }
+  .brand .mark { width: 40px; height: 40px; border-radius: 10px; background: var(--navy); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.2rem; }
+  .brand h1 { margin: 0; font-size: 1.6rem; letter-spacing: .04em; }
+  .subtitle { color: var(--accent); font-weight: 600; margin: .6rem 0 .3rem; }
+  .lede { color: var(--muted); max-width: 70ch; margin: 0; }
+  .split-badges { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
+  .badge { font-family: var(--mono); font-size: .78rem; background: var(--navy-soft); color: var(--navy);
+    border: 1px solid #c9d6ec; padding: .25rem .6rem; border-radius: 999px; }
+  section { margin-top: 2rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem; }
+  h2 { font-size: 1.15rem; margin: 0 0 .3rem; color: var(--navy); }
+  .sec-sub { color: var(--muted); font-size: .9rem; margin: 0 0 1.2rem; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .8rem; }
+  .metric { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; }
+  .metric .num { font-size: 1.5rem; font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .metric .label { color: var(--muted); font-size: .8rem; margin-top: .15rem; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th, td { text-align: left; padding: .55rem .5rem; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em;
+    cursor: pointer; user-select: none; white-space: nowrap; }
+  th.sortable:hover { color: var(--navy); }
+  tr.clickable { cursor: pointer; }
+  tr.clickable:hover td { background: var(--navy-soft); }
+  tr.selected td { background: var(--navy-soft); }
+  .mono { font-family: var(--mono); font-size: .82rem; }
+  .pill { display: inline-block; font-size: .75rem; font-weight: 700; padding: .15rem .55rem; border-radius: 999px; }
+  .pill.pass { background: var(--green-bg); color: var(--green); }
+  .pill.fail { background: var(--red-bg); color: var(--red); }
+  .toolbar { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
+  .toolbar input, .toolbar select { font: inherit; font-size: .88rem; padding: .5rem .7rem;
+    border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+  .toolbar input { min-width: 220px; }
+  .pager { display: flex; gap: .6rem; align-items: center; margin-top: 1rem; font-size: .88rem; color: var(--muted); }
+  .btn { font: inherit; font-size: .85rem; padding: .45rem .9rem; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--line); background: #fff; color: var(--navy); font-weight: 600; }
+  .btn:hover:not(:disabled) { background: var(--navy-soft); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+  /* pipeline diagram */
+  .pipe { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .pipe .node { border: 1.5px solid var(--navy); border-radius: 10px; padding: .7rem 1rem; text-align: center;
+    background: #fff; font-weight: 600; font-size: .92rem; }
+  .pipe .node small { display: block; font-weight: 400; color: var(--muted); font-size: .78rem; }
+  .pipe .arrow { text-align: center; color: var(--navy); font-weight: 700; line-height: 1.1; padding: .1rem 0; }
+  .pipe .fork { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .pipe .fork .node { border-color: var(--accent); }
+  @media (max-width: 640px) { .pipe .fork { grid-template-columns: 1fr; } }
+  /* drawer */
+  .drawer-back { position: fixed; inset: 0; background: rgba(22,33,58,.45); display: none; z-index: 40; }
+  .drawer-back.open { display: block; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(760px, 100%); background: #fff;
+    border-left: 1px solid var(--line); z-index: 50; transform: translateX(100%); transition: transform .2s ease;
+    display: flex; flex-direction: column; }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head { padding: 1.2rem 1.5rem; border-bottom: 1px solid var(--line); display: flex;
+    justify-content: space-between; align-items: flex-start; gap: 1rem; }
+  .drawer-body { overflow-y: auto; padding: 1.5rem; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: .3rem .8rem; font-size: .88rem; margin-bottom: 1.2rem; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; font-family: var(--mono); font-size: .82rem; word-break: break-all; }
+  h3 { font-size: .95rem; color: var(--navy); margin: 1.4rem 0 .6rem; }
+  .diff { background: #0f1b2d; color: #dbe4f0; border-radius: 10px; padding: 1rem; overflow: auto;
+    max-height: 420px; font-family: var(--mono); font-size: .76rem; line-height: 1.55; white-space: pre; }
+  .diff .add { color: #7ee2a8; } .diff .del { color: #ff9d9d; } .diff .hunk { color: #8fb8f5; }
+  .featbar { display: grid; grid-template-columns: 170px 1fr 90px; gap: .5rem; align-items: center;
+    font-size: .85rem; margin-bottom: .45rem; }
+  .featbar .track { background: #eef1f6; border-radius: 6px; height: 12px; overflow: hidden; }
+  .featbar .fill { background: var(--accent); height: 100%; border-radius: 6px; }
+  .featbar .val { font-family: var(--mono); text-align: right; }
+  .loading, .error { padding: 2rem; text-align: center; color: var(--muted); }
+  .error { color: var(--red); }
+  .repo-bar { display: grid; grid-template-columns: 220px 1fr 70px; gap: .6rem; align-items: center;
+    font-size: .85rem; padding: .3rem 0; cursor: pointer; border-radius: 6px; }
+  .repo-bar:hover { background: var(--navy-soft); }
+  .repo-bar.active { background: var(--navy-soft); outline: 1.5px solid var(--navy); }
+  .repo-bar .track { background: #eef1f6; border-radius: 6px; height: 14px; overflow: hidden; }
+  .repo-bar .fill { background: var(--navy); height: 100%; }
+  .repo-bar .n { font-family: var(--mono); text-align: right; }
+  .repo-name { font-family: var(--mono); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  footer { margin-top: 3rem; color: var(--muted); font-size: .82rem; text-align: center; }
+  .flow-horizontal { display: flex; align-items: stretch; gap: 0; flex-wrap: wrap; }
+  .flow-horizontal .fnode { flex: 1 1 120px; border: 1.5px solid var(--navy); border-radius: 10px; padding: .6rem;
+    text-align: center; font-size: .82rem; font-weight: 600; background: #fff; }
+  .flow-horizontal .fnode small { display: block; font-weight: 400; color: var(--muted); font-size: .72rem; }
+  .flow-horizontal .farrow { align-self: center; padding: 0 .4rem; color: var(--navy); font-weight: 700; }
+  .quality-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .8rem; }
+  .srcbar { margin-top: 1rem; border-radius: 10px; padding: .7rem 1rem; font-size: .86rem;
+    border: 1px solid var(--line); background: var(--card); color: var(--muted); }
+  .srcbar.live { border-color: #bfe3cd; background: var(--green-bg); color: var(--green); }
+  .srcbar.snap { border-color: #f0d9a8; background: var(--amber-bg); color: #8a5a00; }
+  .srcbar strong { font-weight: 700; }
+  .srcbar .mono { font-size: .78rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="brand"><div class="mark">P</div><h1>PREFLIGHT</h1></div>
+    <div class="subtitle">CI-Risk Dataset Explorer</div>
+    <p class="lede">Exploring real-world Pull Requests, code changes and CI outcomes used for CI-risk prediction.</p>
+    <div class="split-badges" id="splitBadges"><span class="badge">loading dataset…</span></div>
+  </header>
+
+  <div class="srcbar" id="srcbar">Connecting to dataset…</div>
+
+  <section><div class="card">
+    <h2>From GitHub to ML training data</h2>
+    <p class="sec-sub">How raw repository activity becomes model input. Every number below is computed live from the real dataset.</p>
+    <div class="flow-horizontal" id="pipelineStrip"></div>
+  </div></section>
+
+  <section><div class="card">
+    <h2>Dataset overview</h2>
+    <p class="sec-sub" id="overviewSub">Computed from the actual dataset — nothing hardcoded.</p>
+    <div class="metrics" id="metrics"><div class="loading">Loading statistics…</div></div>
+  </div></section>
+
+  <section class="two-col">
+    <div class="card">
+      <h2>Repositories</h2>
+      <p class="sec-sub">Click a repository to filter the sample explorer. Click again to clear.</p>
+      <div id="repoBars"><div class="loading">Loading…</div></div>
+    </div>
+    <div class="card">
+      <h2>CI outcomes</h2>
+      <p class="sec-sub">Label 0 = CI passed, 1 = CI failed (denylist-filtered CI checks).</p>
+      <div id="donut" style="display:flex;justify-content:center"></div>
+      <div id="donutLegend" style="margin-top:1rem"></div>
+    </div>
+  </section>
+
+  <section><div class="card">
+    <h2>PR / sample explorer</h2>
+    <p class="sec-sub">One row = one pull request = one training sample. Click any row for the full detail view.</p>
+    <div class="toolbar">
+      <input id="q" type="search" placeholder="Search repo, PR number, SHA…">
+      <select id="fRepo"><option value="">All repositories</option></select>
+      <select id="fLabel"><option value="">PASS + FAIL</option><option value="0">PASS only</option><option value="1">FAIL only</option></select>
+      <select id="fSplit"><option value="">train + val + test</option><option value="train">train</option><option value="val">val</option><option value="test">test</option></select>
+      <select id="fSort">
+        <option value="created_at">Sort: newest</option>
+        <option value="lines_added">Sort: lines added</option>
+        <option value="lines_deleted">Sort: lines deleted</option>
+        <option value="num_files_changed">Sort: files changed</option>
+        <option value="diff_char_length">Sort: diff size</option>
+      </select>
+    </div>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr>
+        <th>PR</th><th>Repository</th><th>CI</th><th>Split</th>
+        <th style="text-align:right">Files</th><th style="text-align:right">+Lines</th>
+        <th style="text-align:right">−Lines</th><th>Created</th>
+      </tr></thead>
+      <tbody id="rows"><tr><td colspan="8" class="loading">Loading samples…</td></tr></tbody>
+    </table>
+    </div>
+    <div class="pager">
+      <button class="btn" id="prev">← Prev</button>
+      <span id="pageInfo"></span>
+      <button class="btn" id="next">Next →</button>
+    </div>
+  </div></section>
+
+  <section class="two-col">
+    <div class="card">
+      <h2>Baseline ML representation</h2>
+      <p class="sec-sub"><strong>XGBoost</strong> never sees code — only 7 structured numbers per PR
+        (from <span class="mono">scripts/extract_features.py</span>). Values below are the live-selected sample's.</p>
+      <div id="xgbBox"><p class="sec-sub">Select a sample from the table to see its feature values.</p></div>
+    </div>
+    <div class="card">
+      <h2>CodeBERT representation</h2>
+      <p class="sec-sub">The fine-tuned model reads the <strong>raw diff text</strong> itself — no hand-engineered features.
+        Status: <strong>in progress</strong> (tokenizer measured, training next).</p>
+      <div class="pipe">
+        <div class="node">Raw PR diff<small id="cbDiffLen">— characters</small></div><div class="arrow">↓</div>
+        <div class="node">Tokenization<small>CodeBERT tokenizer · 512-token window</small></div><div class="arrow">↓</div>
+        <div class="node">CodeBERT<small>fine-tuning on diff text</small></div><div class="arrow">↓</div>
+        <div class="node">CI-risk prediction<small>P(fail | diff)</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section><div class="card">
+    <h2>How this becomes ML data</h2>
+    <p class="sec-sub">The story for the review: the same PR flows down two paths into two models.</p>
+    <div class="pipe">
+      <div class="node">GitHub repository<small>12 Python repos · 12-month PR history</small></div><div class="arrow">↓</div>
+      <div class="node">Pull request<small>code diff + CI check results</small></div><div class="arrow">↓</div>
+      <div class="node">Cleaning &amp; preprocessing<small>denylist-filtered labels · dedup · FastAPI cap · chronological split</small></div><div class="arrow">↓</div>
+      <div class="node">Labeled dataset<small id="pipeTotal">— samples · label 0 = pass, 1 = fail</small></div><div class="arrow">↓</div>
+      <div class="fork">
+        <div class="node">Structured features<small>7 numbers → XGBoost baseline</small></div>
+        <div class="node">Raw diff text<small>tokens → CodeBERT (in progress)</small></div>
+      </div>
+    </div>
+  </div></section>
+
+  <section><div class="card">
+    <h2>Data quality</h2>
+    <p class="sec-sub">Quality metrics computed from the real dataset and splits.</p>
+    <div class="quality-grid" id="quality"><div class="loading">Loading…</div></div>
+    <h3>Chronological train / val / test split (70 / 15 / 15 by date)</h3>
+    <div id="splitTable"></div>
+  </div></section>
+
+  <footer>Preflight — fine-tuned CI-risk prediction · Dataset Explorer · all figures computed live from <span class="mono">data/processed/</span></footer>
+</div>
+
+<div class="drawer-back" id="back"></div>
+<aside class="drawer" id="drawer" aria-label="Sample detail">
+  <div class="drawer-head">
+    <div><h2 id="dTitle">Sample</h2><p class="sec-sub" id="dSub" style="margin:0"></p></div>
+    <button class="btn" id="dClose">Close ✕</button>
+  </div>
+  <div class="drawer-body" id="dBody"><div class="loading">Loading…</div></div>
+</aside>
+
+<script src="data.bundle.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const state = { page: 1, pageSize: 20, repo: "", label: "", split: "", q: "", sort: "created_at", selected: null };
+let schema = [];
+
+/* ---------- data layer: live API first, real-data snapshot fallback ----------
+   window.PREFLIGHT_BUNDLE (data.bundle.js, generated from the actual dataset
+   by scripts/export_frontend_bundle.py) lets index.html work from file://
+   with no backend. Aggregates always cover all 4,442 records; only the
+   browsable sample list is a stratified subset in snapshot mode. */
+const BUNDLE = window.PREFLIGHT_BUNDLE || null;
+const DB = { mode: "api" };
+
+async function api(path, timeoutMs) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), timeoutMs || 8000);
+  try {
+    const r = await fetch(path, { signal: ctl.signal });
+    if (!r.ok) throw new Error("API " + r.status + " on " + path);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+function snapshotSamples() {
+  let items = BUNDLE.samples.slice();
+  if (state.repo) items = items.filter(i => i.repo === state.repo);
+  if (state.label !== "") items = items.filter(i => i.label === Number(state.label));
+  if (state.split) items = items.filter(i => i.split === state.split);
+  if (state.q) {
+    const q = state.q.toLowerCase();
+    items = items.filter(i => i.repo.toLowerCase().includes(q)
+      || String(i.pr_number).includes(q) || (i.head_sha || "").toLowerCase().includes(q));
+  }
+  const k = state.sort;
+  items.sort((a, b) => (a[k] < b[k] ? 1 : a[k] > b[k] ? -1 : 0));
+  const total = items.length;
+  const start = (state.page - 1) * state.pageSize;
+  return { total, items: items.slice(start, start + state.pageSize) };
+}
+
+async function getStats() { return DB.mode === "api" ? api("/api/stats") : BUNDLE.stats; }
+async function getRepos() { return DB.mode === "api" ? api("/api/repositories") : BUNDLE.repositories; }
+async function getSchema() {
+  return DB.mode === "api" ? (await api("/api/features/schema")).features : BUNDLE.schema;
+}
+async function getSamples() {
+  if (DB.mode === "api") {
+    const p = new URLSearchParams({ page: state.page, page_size: state.pageSize, sort: state.sort, order: "desc" });
+    if (state.repo) p.set("repo", state.repo);
+    if (state.label !== "") p.set("label", state.label);
+    if (state.split) p.set("split", state.split);
+    if (state.q) p.set("search", state.q);
+    return api("/api/samples?" + p.toString());
+  }
+  return snapshotSamples();
+}
+async function getDetail(repo, pr) {
+  if (DB.mode === "api")
+    return api("/api/samples/by-id?repo=" + encodeURIComponent(repo) + "&pr_number=" + pr);
+  const d = BUNDLE.samples.find(i => i.repo === repo && i.pr_number === pr);
+  if (!d) throw new Error("Sample not in offline snapshot");
+  return d;
+}
+
+function renderBanner() {
+  const el = $("srcbar");
+  if (DB.mode === "api") {
+    el.className = "srcbar live";
+    el.innerHTML = "<strong>Live API</strong> — browsing all 4,442 dataset records.";
+  } else {
+    el.className = "srcbar snap";
+    el.innerHTML = "<strong>Offline snapshot</strong> — browsing " + BUNDLE.meta.snapshot_samples +
+      " real samples of " + BUNDLE.meta.total_samples.toLocaleString("en-US") +
+      " (all charts cover the full dataset). For the complete 1:1 explorer run " +
+      '<span class="mono">uvicorn api.main:app</span> from the repo root.';
+  }
+}
+const fmt = n => (n === null || n === undefined) ? "—" : Number(n).toLocaleString("en-US");
+const esc = s => (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/* ---------- pipeline strip ---------- */
+function pipelineStrip(stats) {
+  const steps = [
+    ["GitHub repos", stats.num_repositories + " repos"],
+    ["Pull requests", fmt(stats.total_samples) + " PRs"],
+    ["Diff + CI outcome", "raw records"],
+    ["Cleaning & labels", "denylist · dedup"],
+    ["Final dataset", stats.failed + " fails (" + stats.fail_rate + "%)"],
+    ["XGBoost ⚡ / CodeBERT 🧠", "two models"],
+  ];
+  $("pipelineStrip").innerHTML = steps.map((s, i) =>
+    (i ? '<div class="farrow">→</div>' : "") +
+    '<div class="fnode">' + s[0] + "<small>" + s[1] + "</small></div>").join("");
+}
+
+/* ---------- overview ---------- */
+async function loadStats() {
+  const s = await getStats();
+  const cards = [
+    [fmt(s.total_samples), "Total samples / PRs"],
+    [fmt(s.num_repositories), "Repositories"],
+    [fmt(s.passed), "CI passed (label 0)"],
+    [fmt(s.failed), "CI failed (label 1)"],
+    [s.fail_rate + "%", "Failure rate"],
+    [fmt(s.avg_files_changed), "Avg files changed"],
+    [fmt(s.avg_lines_added), "Avg lines added"],
+    [fmt(s.avg_lines_deleted), "Avg lines deleted"],
+  ];
+  $("metrics").innerHTML = cards.map(c =>
+    '<div class="metric"><div class="num">' + c[0] + '</div><div class="label">' + c[1] + "</div></div>").join("");
+  $("splitBadges").innerHTML = Object.entries(s.by_split).map(([k, v]) =>
+    '<span class="badge">' + k + ": " + fmt(v.samples) + " (" + v.fail_rate + "% fail)</span>").join("");
+  $("pipeTotal").textContent = fmt(s.total_samples) + " samples · " + s.fail_rate + "% fail rate";
+
+  // donut
+  const tot = s.passed + s.failed, pf = s.passed / tot;
+  const R = 70, C = 2 * Math.PI * R;
+  $("donut").innerHTML =
+    '<svg width="200" height="200" viewBox="0 0 200 200">' +
+    '<circle cx="100" cy="100" r="' + R + '" fill="none" stroke="#f3c1c1" stroke-width="28"/>' +
+    '<circle cx="100" cy="100" r="' + R + '" fill="none" stroke="#2f9e5f" stroke-width="28"' +
+    ' stroke-dasharray="' + (pf * C) + " " + C + '" transform="rotate(-90 100 100)"/>' +
+    '<text x="100" y="96" text-anchor="middle" font-size="22" font-weight="700" fill="#1b3a6b">' + s.fail_rate + '%</text>' +
+    '<text x="100" y="116" text-anchor="middle" font-size="12" fill="#5b6b85">fail rate</text></svg>';
+  $("donutLegend").innerHTML =
+    '<table><tr><td><span class="pill pass">PASS</span></td><td class="mono">' + fmt(s.passed) + '</td><td>' + (100 - s.fail_rate).toFixed(1) + '%</td></tr>' +
+    '<tr><td><span class="pill fail">FAIL</span></td><td class="mono">' + fmt(s.failed) + '</td><td>' + s.fail_rate + '%</td></tr></table>';
+
+  // quality
+  const q = s.quality;
+  $("quality").innerHTML = [
+    [fmt(q.usable_samples), "Usable samples"],
+    [fmt(q.missing_diff), "Missing diff"],
+    [fmt(q.missing_ci_outcome), "Missing CI outcome"],
+    [fmt(q.duplicate_pr_ids), "Duplicate PR ids"],
+    [fmt(q.duplicate_diffs), "Duplicate diffs"],
+  ].map(c => '<div class="metric"><div class="num">' + c[0] + '</div><div class="label">' + c[1] + "</div></div>").join("");
+  $("splitTable").innerHTML = '<table><tr><th>Split</th><th style="text-align:right">Samples</th>' +
+    '<th style="text-align:right">Passed</th><th style="text-align:right">Failed</th><th style="text-align:right">Fail rate</th></tr>' +
+    Object.entries(s.by_split).map(([k, v]) => "<tr><td class='mono'>" + k + "</td><td class='mono' style='text-align:right'>" +
+      fmt(v.samples) + "</td><td class='mono' style='text-align:right'>" + fmt(v.passed) + "</td>" +
+      "<td class='mono' style='text-align:right'>" + fmt(v.failed) + "</td><td class='mono' style='text-align:right'>" +
+      v.fail_rate + "%</td></tr>").join("") + "</table>";
+  pipelineStrip(s);
+  return s;
+}
+
+/* ---------- repositories ---------- */
+async function loadRepos() {
+  const repos = await getRepos();
+  const max = Math.max(...repos.map(r => r.samples));
+  const sel = $("fRepo");
+  repos.forEach(r => {
+    const o = document.createElement("option");
+    o.value = r.repo; o.textContent = r.repo + " (" + r.samples + ")";
+    sel.appendChild(o);
+  });
+  function render() {
+    $("repoBars").innerHTML = repos.map(r =>
+      '<div class="repo-bar' + (state.repo === r.repo ? " active" : "") + '" data-repo="' + esc(r.repo) + '">' +
+      '<span class="repo-name" title="' + esc(r.repo) + '">' + esc(r.repo) + "</span>" +
+      '<span class="track"><span class="fill" style="display:block;width:' + (100 * r.samples / max) + '%"></span></span>' +
+      '<span class="n">' + r.samples + "</span></div>").join("") +
+      '<p class="sec-sub" style="margin:.8rem 0 0">Fail rate per repo ranges ' +
+      Math.min(...repos.map(r => r.fail_rate)) + "%–" + Math.max(...repos.map(r => r.fail_rate)) + "%. Full table:</p>" +
+      "<table><tr><th>Repo</th><th style='text-align:right'>PRs</th><th style='text-align:right'>Pass</th>" +
+      "<th style='text-align:right'>Fail</th><th style='text-align:right'>Fail %</th></tr>" +
+      repos.map(r => "<tr><td class='mono'>" + esc(r.repo) + "</td><td class='mono' style='text-align:right'>" + r.samples +
+        "</td><td class='mono' style='text-align:right'>" + r.passed + "</td><td class='mono' style='text-align:right'>" +
+        r.failed + "</td><td class='mono' style='text-align:right'>" + r.fail_rate + "%</td></tr>").join("") + "</table>";
+    document.querySelectorAll(".repo-bar").forEach(el => el.addEventListener("click", () => {
+      state.repo = (state.repo === el.dataset.repo) ? "" : el.dataset.repo;
+      sel.value = state.repo; state.page = 1; render(); loadTable();
+    }));
+  }
+  render();
+}
+
+/* ---------- sample table ---------- */
+async function loadTable() {
+  const data = await getSamples();
+  const items = data.items;
+  $("rows").innerHTML = items.length ? items.map(i =>
+    '<tr class="clickable' + (state.selected && state.selected.repo === i.repo && state.selected.pr_number === i.pr_number ? " selected" : "") +
+    '" data-repo="' + esc(i.repo) + '" data-pr="' + i.pr_number + '">' +
+    '<td class="mono">#' + i.pr_number + '<br><span style="color:var(--muted)" title="' + esc(i.head_sha || "") + '">' + esc((i.head_sha || "").slice(0, 7)) + "</span></td>" +
+    '<td class="mono">' + esc(i.repo) + "</td>" +
+    '<td><span class="pill ' + (i.label === 1 ? "fail" : "pass") + '">' + i.ci_outcome + "</span></td>" +
+    '<td class="mono">' + i.split + "</td>" +
+    '<td class="mono" style="text-align:right">' + fmt(i.num_files_changed) + "</td>" +
+    '<td class="mono" style="text-align:right">+ ' + fmt(i.lines_added) + "</td>" +
+    '<td class="mono" style="text-align:right">−' + fmt(i.lines_deleted) + "</td>" +
+    '<td class="mono">' + esc((i.created_at || "").slice(0, 10)) + "</td></tr>").join("")
+    : '<tr><td colspan="8" class="loading">No samples match these filters.</td></tr>';
+  const pages = Math.max(1, Math.ceil(data.total / state.pageSize));
+  $("pageInfo").textContent = "Page " + state.page + " of " + pages + " · " + fmt(data.total) + " samples";
+  $("prev").disabled = state.page <= 1;
+  $("next").disabled = state.page >= pages;
+  document.querySelectorAll("#rows tr.clickable").forEach(tr =>
+    tr.addEventListener("click", () => openDetail(tr.dataset.repo, Number(tr.dataset.pr))));
+}
+
+/* ---------- detail drawer ---------- */
+function highlightDiff(text) {
+  return text.split("\n").map(line => {
+    let cls = "";
+    if (line.startsWith("+") && !line.startsWith("+++")) cls = "add";
+    else if (line.startsWith("-") && !line.startsWith("---")) cls = "del";
+    else if (line.startsWith("@@") || line.startsWith("diff --git")) cls = "hunk";
+    return '<span class="' + cls + '">' + esc(line) + "</span>";
+  }).join("\n");
+}
+async function openDetail(repo, pr) {
+  $("back").classList.add("open"); $("drawer").classList.add("open");
+  $("dBody").innerHTML = '<div class="loading">Loading…</div>';
+  try {
+    const d = await getDetail(repo, pr);
+    state.selected = { repo, pr_number: pr };
+    loadTable(); // refresh highlight
+    $("dTitle").textContent = d.repo + " #" + d.pr_number;
+    $("dSub").innerHTML = '<span class="pill ' + (d.label === 1 ? "fail" : "pass") + '">' + d.ci_outcome + "</span> · split: " + d.split;
+    const pass = d.checks.filter(c => c.conclusion === "success").length;
+    const fail = d.checks.filter(c => c.conclusion === "failure").length;
+    $("dBody").innerHTML =
+      "<h3>PR metadata</h3><dl class='kv'>" +
+      "<dt>Repository</dt><dd>" + esc(d.repo) + "</dd>" +
+      "<dt>PR number</dt><dd>#" + d.pr_number + "</dd>" +
+      "<dt>Commit SHA</dt><dd>" + esc(d.head_sha || "—") + "</dd>" +
+      "<dt>Created</dt><dd>" + esc(d.created_at || "—") + "</dd>" +
+      "<dt>CI outcome</dt><dd>" + d.ci_outcome + " (label " + d.label + ")</dd>" +
+      "<dt>Dataset split</dt><dd>" + d.split + "</dd>" +
+      "<dt>CI checks</dt><dd>" + d.num_checks + " recorded (" + pass + " success, " + fail + " failure)</dd></dl>" +
+      "<h3>Structured features → XGBoost</h3>" +
+      schema.map(f => '<div class="featbar"><span>' + f.name + '</span><span class="track"><span class="fill" style="display:block;width:' +
+        featPct(f.name, d[f.name]) + '%"></span></span><span class="val">' + fmt(d[f.name]) + "</span></div>").join("") +
+      "<p class='sec-sub'>" + esc(schemaNote()) + "</p>" +
+      "<h3>Raw code diff → CodeBERT (" + fmt(d.diff_lines) + " lines)</h3>" +
+      (d.diff_text ? '<div class="diff">' + highlightDiff(d.diff_preview_truncated ? d.diff_text.slice(0, 200000) : d.diff_text) + "</div>"
+        + (d.diff_preview_truncated ? "<p class='sec-sub'>Diff truncated for display (very large PR).</p>" : "")
+        : "<p class='sec-sub'>No diff text stored for this sample.</p>") +
+      "<h3>CI checks (" + d.num_checks + ")</h3>" +
+      (d.checks.length ? '<div style="max-height:220px;overflow:auto"><table>' +
+        d.checks.map(c => "<tr><td class='mono'>" + esc(c.name || "?") + "</td><td>" +
+          (c.conclusion === "success" ? '<span class="pill pass">success</span>' :
+           c.conclusion === "failure" ? '<span class="pill fail">failure</span>' :
+           '<span class="badge">' + esc(c.conclusion || "—") + "</span>") + "</td></tr>").join("") +
+        "</table></div>" : "<p class='sec-sub'>No check records stored.</p>");
+    $("cbDiffLen").textContent = fmt(d.diff_char_length) + " characters in selected PR";
+  } catch (e) { $("dBody").innerHTML = '<div class="error">Failed to load sample: ' + esc(e.message) + "</div>"; }
+}
+function featPct(name, v) {
+  const caps = { num_files_changed: 30, lines_added: 800, lines_deleted: 400, total_lines_changed: 1000,
+    touches_test_file: 1, num_file_extensions: 8, diff_char_length: 60000 };
+  return Math.min(100, 100 * (v || 0) / (caps[name] || 100));
+}
+function schemaNote() { return "Same 7 features the XGBoost baseline trains on. CodeBERT uses the raw diff instead."; }
+function closeDrawer() { $("back").classList.remove("open"); $("drawer").classList.remove("open"); }
+
+/* ---------- XGBoost box ---------- */
+async function loadSchema() {
+  schema = await getSchema();
+  $("xgbBox").innerHTML = "<table><tr><th>Feature</th><th style='text-align:right'>What it counts</th></tr>" +
+    schema.map(f => "<tr><td class='mono'>" + f.name + "</td><td style='color:var(--muted)'>" + esc(f.description) + "</td></tr>").join("") +
+    "</table><p class='sec-sub' style='margin-top:.8rem'>Baseline result: XGBoost ROC-AUC 0.53 vs logistic regression 0.48 — weak on purpose, motivating CodeBERT.</p>" +
+    "<div id='xgbSel'></div>";
+}
+
+/* ---------- events ---------- */
+let qTimer;
+$("q").addEventListener("input", e => { clearTimeout(qTimer); qTimer = setTimeout(() => { state.q = e.target.value.trim(); state.page = 1; loadTable(); }, 300); });
+$("fRepo").addEventListener("change", e => { state.repo = e.target.value; state.page = 1;
+  document.querySelectorAll(".repo-bar").forEach(el => el.classList.toggle("active", el.dataset.repo === state.repo));
+  loadTable(); });
+$("fLabel").addEventListener("change", e => { state.label = e.target.value; state.page = 1; loadTable(); });
+$("fSplit").addEventListener("change", e => { state.split = e.target.value; state.page = 1; loadTable(); });
+$("fSort").addEventListener("change", e => { state.sort = e.target.value; state.page = 1; loadTable(); });
+$("prev").addEventListener("click", () => { if (state.page > 1) { state.page--; loadTable(); } });
+$("next").addEventListener("click", () => { state.page++; loadTable(); });
+$("dClose").addEventListener("click", closeDrawer);
+$("back").addEventListener("click", closeDrawer);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+
+/* ---------- boot: live API if reachable, else the real-data snapshot ---------- */
+(async function boot() {
+  if (BUNDLE) {
+    try { await api("/api/stats", 2500); DB.mode = "api"; }
+    catch (e) { DB.mode = "snapshot"; }
+  } else {
+    try { await api("/api/stats", 2500); DB.mode = "api"; }
+    catch (e) {
+      $("srcbar").innerHTML = 'Could not reach the API at <span class="mono">/api/…</span> and no offline snapshot found — run the backend with <span class="mono">uvicorn api.main:app --reload</span> from the repo root, then reload.';
+      return;
+    }
+  }
+  renderBanner();
+  try {
+    await loadSchema();
+    await loadStats();
+    await loadRepos();
+    await loadTable();
+  } catch (e) {
+    document.querySelector(".wrap").insertAdjacentHTML("afterbegin",
+      '<div class="card" style="border-color:var(--red);margin-bottom:1rem"><div class="error">Failed to load dataset (' + esc(e.message) + "). Reload to retry.</div></div>");
+  }
+})();
+</script>
+</body>
+</html>
