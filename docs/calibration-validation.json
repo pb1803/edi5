@@ -1,0 +1,113 @@
+{
+  "available": true,
+  "split": "held-out test",
+  "run_id": "edi5-v3-baseline-validation",
+  "device": "cpu",
+  "counts": {
+    "train": 2535,
+    "validation": 561,
+    "checkpoint_selection": 280,
+    "calibration": 281,
+    "test": 581
+  },
+  "models": {
+    "tfidf": {
+      "roc_auc": 0.715222335123627,
+      "average_precision": 0.27837797537494036,
+      "pr_auc": 0.2701968326356935,
+      "precision": 0.2916666666666667,
+      "recall": 0.3373493975903614,
+      "f1": 0.3128491620111732,
+      "confusion_matrix": [
+        [
+          430,
+          68
+        ],
+        [
+          55,
+          28
+        ]
+      ],
+      "brier": 0.12152925088768547,
+      "log_loss": 0.40998691980810265,
+      "threshold": 0.11002778481391881,
+      "latency_ms": {
+        "mean": 1.1588120189332571,
+        "p50": 0.8205170000223916,
+        "p95": 2.5820360000068376,
+        "n": 581
+      },
+      "calibration_method": "platt",
+      "calibration_available": true,
+      "raw_brier": 0.182644299384255
+    },
+    "xgboost": {
+      "roc_auc": 0.5968089224367349,
+      "average_precision": 0.21061326922221613,
+      "pr_auc": 0.20457237767353675,
+      "precision": 0.22972972972972974,
+      "recall": 0.20481927710843373,
+      "f1": 0.21656050955414013,
+      "confusion_matrix": [
+        [
+          441,
+          57
+        ],
+        [
+          66,
+          17
+        ]
+      ],
+      "brier": 0.12436247133664007,
+      "log_loss": 0.42290977276081415,
+      "threshold": 0.10635006629362792,
+      "latency_ms": {
+        "mean": 0.5913503803791551,
+        "p50": 0.46608400000991423,
+        "p95": 1.1628009999924416,
+        "n": 581
+      },
+      "calibration_method": "platt",
+      "calibration_available": true,
+      "raw_brier": 0.22081176974123323
+    }
+  },
+  "selected_checkpoint": null,
+  "calibration_comparison": {
+    "tfidf": {
+      "selected": "platt",
+      "folds": 3,
+      "candidates": {
+        "identity": {
+          "oof_brier": 0.20548713340437016
+        },
+        "temperature": {
+          "oof_brier": 0.20283205286063766
+        },
+        "platt": {
+          "oof_brier": 0.07281947516957196
+        }
+      },
+      "oof_f1": 0.25
+    },
+    "xgboost": {
+      "selected": "platt",
+      "folds": 3,
+      "candidates": {
+        "identity": {
+          "oof_brier": 0.21325814254847061
+        },
+        "temperature": {
+          "oof_brier": 0.20046759216931492
+        },
+        "platt": {
+          "oof_brier": 0.07458499784198173
+        }
+      },
+      "oof_f1": 0.21739130434782608
+    }
+  },
+  "skipped": {},
+  "latency_protocol": "warm single PR, preprocessing of cleaned diff already done, model scoring only; hybrid sums sequential component times",
+  "git_commit": null
+}

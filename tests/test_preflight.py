@@ -13,6 +13,7 @@ def no_models(monkeypatch,tmp_path):
     monkeypatch.setenv('PREFLIGHT_ARTIFACT_DIR',str(tmp_path/'missing'))
     monkeypatch.setenv('PREFLIGHT_CKPT_PATH',str(tmp_path/'missing.pt'))
     monkeypatch.setenv('PREFLIGHT_ENABLE_LLM','0')
+    monkeypatch.delenv('PREFLIGHT_CALIBRATION_PATH',raising=False)
 
 api=TestClient(app)
 
@@ -104,6 +105,7 @@ def test_metrics_without_models():
     data=api.get('/api/metrics').json()
     assert data['metrics_source']=='published_cpu_baseline'
     assert data['counts']['test']==581 and 'hybrid' not in data['models']
+
 
 def test_metrics_prefer_configured_run(tmp_path,monkeypatch):
     import json

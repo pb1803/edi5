@@ -22,6 +22,8 @@ def chunks(ids, size=510, overlap=128):
 
 
 def token_windows(tokenizer, text, max_length=512, overlap=128, max_chunks=16):
+    if not isinstance(max_chunks,int) or max_chunks < 1:
+        raise ValueError("max_chunks must be positive")
     size = max_length-tokenizer.num_special_tokens_to_add(pair=False)
     all_windows = chunks(tokenizer.encode(text, add_special_tokens=False), size, overlap)
     # Uniformly sample across very long PRs, including first/last windows.

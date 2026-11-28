@@ -16,7 +16,7 @@ jobs:
           python-version: '3.11'
       - run: pip install -r requirements.txt
       - run: python -m compileall -q src api scripts
-      - run: ruff check src api scripts/preflight_check.py scripts/train_v3.py tests --select E9,F63,F7,F82
+      - run: ruff check src api scripts/preflight_check.py scripts/train_v3.py scripts/evaluate_v3.py tests --select E9,F63,F7,F82
       - run: python -m pytest -q
       - uses: actions/setup-node@v4
         with:
@@ -25,3 +25,13 @@ jobs:
         working-directory: frontend
       - run: npm install && npm run compile
         working-directory: vscode-extension
+  checkpoint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pytest -q tests/test_v3_artifacts.py

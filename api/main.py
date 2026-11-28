@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from src.preflight.predictor import predict
+from src.preflight.artifacts import paths_from_env, load_models
 from src.preflight.static import analyze
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,8 +35,13 @@ class Prediction(BaseModel):
 
 @app.get('/health')
 def health():
-    root=Path(os.getenv('PREFLIGHT_ARTIFACT_DIR','models/v3'))
-    return {'status':'healthy','version':'3.0.0','checkpoint_present':Path(os.getenv('PREFLIGHT_CKPT_PATH',str(root/'codebert_v3.pt'))).is_file(),'tfidf_present':(root/'tfidf.joblib').is_file()}
+    root,ckpt,calibration,_=paths_from_env()
+    return {'status':'healthy','version':'3.0.0','checkpoint_present':Path(ckpt).is_file(),'tfidf_present':(Path(root)/'tfidf.joblib').is_file(),'calibration_present':Path(calibration).is_file()}
+
+@app.get('/health/models')
+def model_health():
+    cb,tf,xgb,params=load_models(*paths_from_env())
+    return {'loaded':{'codebert':cb is not None,'tfidf':tf is not None,'xgboost':xgb is not None},'calibration_methods':{k:v.get('method','platt') for k,v in params.items()},'run_id':getattr(cb,'run_id',None),'legacy':getattr(cb,'legacy',None)}
 
 @app.post('/predict')
 def prediction(payload: Prediction):
@@ -82,7 +88,7 @@ def schema():
 @app.get('/api/metrics')
 def metrics():
     import json
-    path=Path(os.getenv('PREFLIGHT_ARTIFACT_DIR','models/v3'))/'metrics.json'
+    path=Path(paths_from_env()[0])/'metrics.json'
     try:
         return {**json.loads(path.read_text(encoding='utf-8')), 'metrics_source':'configured_run'}
     except (OSError, ValueError, TypeError):
