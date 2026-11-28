@@ -1,0 +1,40 @@
+name: Preflight CI Risk Analysis
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  analyze-pr:
+    runs-on: ubuntu-latest
+    # Fork PR tokens cannot post and must not receive API secrets.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install client and static checks
+        run: pip install requests==2.32.5 PyYAML==6.0.3
+      - name: Analyze PR using trusted base client
+        env:
+          PREFLIGHT_API_URL: ${{ secrets.PREFLIGHT_API_URL }}
+          PREFLIGHT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PREFLIGHT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python -m scripts.preflight_check
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('comment.txt', 'utf8');
+            const args = {owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number};
+            const comments = await github.paginate(github.rest.issues.listComments, args);
+            const previous = comments.find(c => c.user.login === 'github-actions[bot]' && c.body.includes('<!-- preflight-v3 -->'));
+            if (previous) await github.rest.issues.updateComment({...args, comment_id: previous.id, body});
+            else await github.rest.issues.createComment({...args, body});

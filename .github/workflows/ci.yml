@@ -1,0 +1,27 @@
+name: Preflight v3 tests
+on:
+  push:
+    branches: [main, preflight-v3]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: python -m compileall -q src api scripts
+      - run: ruff check src api scripts/preflight_check.py scripts/train_v3.py tests --select E9,F63,F7,F82
+      - run: python -m pytest -q
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install && npm run build
+        working-directory: frontend
+      - run: npm install && npm run compile
+        working-directory: vscode-extension
