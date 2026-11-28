@@ -1,0 +1,26 @@
+venv/
+data/raw/
+data/processed/
+models/*.pt
+models/*.bin
+.env
+__pycache__/
+*.pyc
+# Preflight v3 local artifacts
+.env
+.env.*
+models/
+data/
+*.pt
+*.joblib
+*.safetensors
+comment.txt
+__pycache__/
+.pytest_cache/
+node_modules/
+frontend/dist/
+vscode-extension/out/
+*.vsix
+.venv/
+
+frontend/data.bundle.js

@@ -1,0 +1,14 @@
+services:
+  preflight:
+    build:
+      context: .
+      args:
+        WITH_CODEBERT: ${PREFLIGHT_WITH_CODEBERT:-0}
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      PREFLIGHT_ARTIFACT_DIR: /artifacts
+      PREFLIGHT_DATA_DIR: /data
+      PREFLIGHT_ENABLE_LLM: "0"
+    volumes:
+      - ./models/v3:/artifacts:ro
+      - ./data/processed:/data:ro

@@ -1,0 +1,18 @@
+FROM node:22-bookworm-slim AS frontend
+WORKDIR /build
+COPY frontend/ ./
+RUN npm install && npm run build
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirements*.txt ./
+ARG WITH_CODEBERT=0
+RUN pip install --no-cache-dir -r requirements.txt && if [ "$WITH_CODEBERT" = 1 ]; then pip install --no-cache-dir -r requirements-model.txt --extra-index-url https://download.pytorch.org/whl/cpu; fi
+COPY src ./src
+COPY api ./api
+COPY docs ./docs
+COPY frontend ./frontend
+COPY --from=frontend /build/dist ./frontend/dist
+RUN useradd --create-home preflight && chown -R preflight:preflight /app
+USER preflight
+EXPOSE 8000
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

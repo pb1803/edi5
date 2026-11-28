@@ -1,0 +1,9 @@
+.git
+.env*
+**/node_modules
+**/dist
+**/__pycache__
+**/*.pt
+**/*.joblib
+data
+models
