@@ -12,6 +12,9 @@ from src.preflight.static import analyze
 
 ROOT = Path(__file__).resolve().parents[1]
 app = FastAPI(title='Preflight v3',version='3.0.0')
+if os.getenv('PREFLIGHT_PUBLIC_DEMO')=='1':
+    from api.demo_guard import DemoGuard
+    app.add_middleware(DemoGuard)
 
 class SourceFile(BaseModel):
     path: str = Field(min_length=1,max_length=1024)
@@ -36,7 +39,7 @@ class Prediction(BaseModel):
 @app.get('/health')
 def health():
     root,ckpt,calibration,_=paths_from_env()
-    return {'status':'healthy','version':'3.0.0','checkpoint_present':Path(ckpt).is_file(),'tfidf_present':(Path(root)/'tfidf.joblib').is_file(),'calibration_present':Path(calibration).is_file()}
+    return {'status':'healthy','version':'3.0.0','checkpoint_present':Path(ckpt).is_file(),'tfidf_present':any((Path(root)/f).is_file() for f in ('tfidf.joblib','tfidf_portable.npz')),'calibration_present':Path(calibration).is_file()}
 
 @app.get('/health/models')
 def model_health():
@@ -96,6 +99,20 @@ def metrics():
             return {**json.loads((ROOT/'docs/baseline-metrics.json').read_text(encoding='utf-8')), 'metrics_source':'published_cpu_baseline'}
         except (OSError, ValueError, TypeError):
             return {'available':False,'models':{}}
+
+@app.get('/api/research')
+def research():
+    import json
+    try: report=json.loads((ROOT/'docs/calibration-validation.json').read_text(encoding='utf-8'))
+    except (OSError,ValueError): report=None
+    return {'calibration_validation':report}
+
+@app.get('/health/demo')
+def demo_health():
+    # Fixed synthetic samples only; do not expose source or execute submitted code.
+    bad=predict('+def f()', [{'path':'demo.py','content':'def f()\n    return 1'}])
+    good=predict('+def f():\n+    return 1',[{'path':'demo.py','content':'def f():\n    return 1'}])
+    return {'bad':{'model_mode':bad['model_mode'],'calibrated':bad['probability_calibrated'],'risk':bad['risk_level'],'findings':len(bad['errors'])},'fixed':{'model_mode':good['model_mode'],'calibrated':good['probability_calibrated'],'risk':good['risk_level'],'findings':len(good['errors'])}}
 
 @app.get('/api/history')
 def history(request: Request):

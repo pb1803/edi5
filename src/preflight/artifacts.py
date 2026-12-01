@@ -45,6 +45,8 @@ def load_models(root, checkpoint, calibration, name):
         if not isinstance(meta,dict): params={}; meta={}
     except (OSError,ValueError): pass
     model_paths={'codebert':Path(checkpoint),'tfidf':root/'tfidf.joblib','xgboost':root/'xgboost.joblib'}
+    if not model_paths['tfidf'].is_file() and (root/'tfidf_portable.npz').is_file(): model_paths['tfidf']=root/'tfidf_portable.npz'
+    if not model_paths['xgboost'].is_file() and (root/'xgboost.json').is_file(): model_paths['xgboost']=root/'xgboost.json'
     if model_paths['codebert'].is_file():
         try:
             from .codebert import CodeBERT
@@ -54,7 +56,13 @@ def load_models(root, checkpoint, calibration, name):
     for mode in ('tfidf','xgboost'):
         if model_paths[mode].is_file():
             try:
-                obj=joblib.load(model_paths[mode]) # trusted artifacts only
+                if model_paths[mode].suffix=='.npz':
+                    from .portable_tfidf import PortableTfidf
+                    obj=PortableTfidf(model_paths[mode])
+                elif model_paths[mode].suffix=='.json':
+                    from xgboost import XGBClassifier
+                    obj=XGBClassifier(); obj.load_model(model_paths[mode])
+                else: obj=joblib.load(model_paths[mode]) # trusted artifacts only
                 if mode=='tfidf': tf=obj
                 else: xgb=obj
             except Exception as exc: log.warning('%s unavailable: %s',mode,type(exc).__name__)

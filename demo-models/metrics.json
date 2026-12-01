@@ -1,0 +1,50 @@
+{
+  "available": true,
+  "split": "held-out test",
+  "counts": {
+    "train": 2535,
+    "validation": 561,
+    "calibration": 281,
+    "test": 581
+  },
+  "models": {
+    "tfidf": {
+      "roc_auc": 0.715222335123627,
+      "average_precision": 0.27837797537494036,
+      "precision": 0.3026315789473684,
+      "recall": 0.5542168674698795,
+      "f1": 0.39148936170212767,
+      "confusion_matrix": [
+        [
+          392,
+          106
+        ],
+        [
+          37,
+          46
+        ]
+      ],
+      "brier": 0.12152925088768547,
+      "threshold": 0.09607693640383781
+    },
+    "xgboost": {
+      "roc_auc": 0.5968089224367349,
+      "average_precision": 0.21061326922221613,
+      "precision": 0.28,
+      "recall": 0.1686746987951807,
+      "f1": 0.21052631578947367,
+      "confusion_matrix": [
+        [
+          462,
+          36
+        ],
+        [
+          69,
+          14
+        ]
+      ],
+      "brier": 0.12436247133664007,
+      "threshold": 0.11533951338161195
+    }
+  }
+}

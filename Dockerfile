@@ -10,6 +10,8 @@ RUN pip install --no-cache-dir -r requirements.txt && if [ "$WITH_CODEBERT" = 1 
 COPY src ./src
 COPY api ./api
 COPY docs ./docs
+COPY demo-models ./demo-models
+ENV PREFLIGHT_ARTIFACT_DIR=/app/demo-models PREFLIGHT_ENABLE_LLM=0 PREFLIGHT_PUBLIC_DEMO=1 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2
 COPY frontend ./frontend
 COPY --from=frontend /build/dist ./frontend/dist
 RUN useradd --create-home preflight && chown -R preflight:preflight /app

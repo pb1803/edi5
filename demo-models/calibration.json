@@ -1,0 +1,22 @@
+{
+  "tfidf": {
+    "a": 1.1137799902078742,
+    "b": -2.2711081346121484,
+    "threshold": 0.09607693640383781
+  },
+  "xgboost": {
+    "a": 0.6716981569034859,
+    "b": -2.3023342254931816,
+    "threshold": 0.11533951338161195
+  },
+  "_meta": {
+    "format_version": 3,
+    "run_id": "faculty-demo-original-baseline",
+    "sha256": {
+      "tfidf": "ba8c6ba253ebdbc73c8677d00464024b27ccec242de3d717a7c601712f66bdfe",
+      "xgboost": "f620a9a14680d6c7ddd723fd95852c1c27ddae2940aee4540ed777e1449b3227"
+    },
+    "hybrid": "mean_codebert_tfidf",
+    "model_name": "microsoft/codebert-base"
+  }
+}
