@@ -1,0 +1,44 @@
+name: Public deployment smoke test
+on:
+  push:
+    branches: [verify-live-demo]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check live UI and actual prediction
+        run: |
+          python - <<'PY'
+          import urllib.request,json
+          base='https://preflight-production-27e50468.up.railway.app'
+          def request(path, payload=None):
+              req=urllib.request.Request(base+path,data=None if payload is None else json.dumps(payload).encode(),headers={'Content-Type':'application/json','User-Agent':'Preflight-Public-Smoke/1.0'})
+              with urllib.request.urlopen(req,timeout=30) as r:
+                  data=r.read().decode()
+                  print(path, 'HTTP', r.status, flush=True)
+                  return data
+          html=request('/')
+          assert '<html' in html.lower() and 'root' in html
+          import re
+          assets=re.findall(r'(?:src|href)="(/assets/[^"]+)"',html)
+          assert assets, 'Missing compiled assets'
+          for asset in assets: request(asset)
+          health=json.loads(request('/health/models'))
+          print('Loaded models:',json.dumps(health))
+          assert health['loaded']['tfidf'] and health['loaded']['xgboost']
+          results=[]
+          for code in ['def calculate(a, b)\n    return a + b\n','def calculate(a, b):\n    return a + b\n']:
+              lines=code.splitlines()
+              diff='diff --git a/app.py b/app.py\n--- a/app.py\n+++ b/app.py\n@@ -0,0 +1,'+str(len(lines))+' @@\n'+'\n'.join('+'+line for line in lines)
+              data=json.loads(request('/predict',{'diff':diff,'files':[{'path':'app.py','content':code}]}))
+              print(json.dumps({k:data[k] for k in ('model_mode','probability_calibrated','failure_probability','risk_level','risk_score','errors')}))
+              assert data['model_mode']=='tfidf' and data['probability_calibrated']
+              results.append(data)
+          assert any(x['rule']=='python-syntax' for x in results[0]['errors'])
+          assert not results[1]['errors']
+          assert results[0]['risk_score']>results[1]['risk_score']
+          print('PUBLIC_SMOKE_PASS')
+          PY
