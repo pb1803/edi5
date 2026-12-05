@@ -28,7 +28,7 @@ def run(records,out,limit):
             if key in seen or row.get('label') not in (0,1) or not row.get('merge_base_sha') or not row.get('diff_text'):continue
             seen.add(key);counts['attempted']+=1
             try:
-                repo,base,head,a,b=fetch_pair(row['repo'],row['head_sha'],row['merge_base_sha']);assert head==row['head_sha'] and base==row['merge_base_sha']
+                repo,base,head,a,b=fetch_pair(row['repo'],row['head_sha'],row['merge_base_sha'],exact_verified=True);assert head==row['head_sha'] and base==row['merge_base_sha']
                 r=compare(a,b)
                 if not r['coverage']['complete_supported_scope']:counts['partial_scope']+=1;continue
                 x=vector(row['diff_text'],r)
