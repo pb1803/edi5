@@ -13,3 +13,10 @@ def test_snapshot_api_with_model_stub(monkeypatch):
     d=r.json();assert d['static_risk']=='High' and d['impacted_count']==1 and d['prediction']['model_mode']=='test-stub' and d['tree_comparison']['models']['random_forest']['negative_calibration_slope']
     r=c.post('/api/repository/snapshots',json={'base':base,'head':head,'head_omitted':1});assert r.status_code==200 and not r.json()['coverage']['complete_supported_scope'] and r.json()['prediction'] is None
     assert c.get('/api/repository/benchmark').json()['counts']['test']==581
+
+
+def test_research_evidence_is_measured():
+    app=FastAPI();app.include_router(router);r=TestClient(app).get('/api/repository/evidence')
+    assert r.status_code==200
+    d=r.json();assert d['repository_holdout']['counts']['test']['rows']==749
+    assert d['context_pilot']['mining']['accepted']==60 and d['context_pilot']['context']['counts']['accepted']==12
