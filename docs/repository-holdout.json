@@ -1,0 +1,194 @@
+{
+  "protocol": "Exploratory whole-repository holdout: fixed SHA-256 repository ordering, no overlapping repositories or exact PR/diff duplicates; fixed model configurations; validation first third selects ensemble weights, second third fits calibration, last third selects F1 threshold; test only for evaluation. Existing original dataset was previously examined; this is not a new external dataset. Positive-slope Platt required; negative slope rejected.",
+  "seed": "preflight-repo-holdout-20261205:",
+  "repositories": {
+    "test": [
+      "scrapy/scrapy",
+      "encode/django-rest-framework"
+    ],
+    "val": [
+      "encode/httpx",
+      "pytest-dev/pytest"
+    ],
+    "train": [
+      "sqlalchemy/sqlalchemy",
+      "pallets/flask",
+      "pallets/click",
+      "celery/celery",
+      "psf/requests",
+      "psf/black",
+      "python-poetry/poetry",
+      "tiangolo/fastapi"
+    ]
+  },
+  "counts": {
+    "train": {
+      "rows": 2274,
+      "failures": 348
+    },
+    "val": {
+      "rows": 644,
+      "failures": 167
+    },
+    "test": {
+      "rows": 749,
+      "failures": 81
+    }
+  },
+  "models": {
+    "tfidf_word": {
+      "raw_roc_auc": 0.5595475715236194,
+      "raw_average_precision": 0.13288080005353395,
+      "roc_auc": 0.5595475715236194,
+      "average_precision": 0.13288080005353395,
+      "precision": 0.10681114551083591,
+      "recall": 0.8518518518518519,
+      "f1": 0.18982118294360384,
+      "brier": 0.14045503458311404,
+      "confusion_matrix": [
+        [
+          91,
+          577
+        ],
+        [
+          12,
+          69
+        ]
+      ],
+      "calibration": {
+        "applied": true,
+        "a": 1.594062325512614,
+        "b": -0.32714764847537725,
+        "threshold": 0.16520183655210544
+      },
+      "fit_seconds": 1.7070878140002606
+    },
+    "tfidf_char": {
+      "raw_roc_auc": 0.5469801138463812,
+      "raw_average_precision": 0.13520209364071215,
+      "roc_auc": 0.5469801138463812,
+      "average_precision": 0.13520209364071215,
+      "precision": 0.11731843575418995,
+      "recall": 0.7777777777777778,
+      "f1": 0.20388349514563106,
+      "brier": 0.15270715709125549,
+      "confusion_matrix": [
+        [
+          194,
+          474
+        ],
+        [
+          18,
+          63
+        ]
+      ],
+      "calibration": {
+        "applied": true,
+        "a": 1.5005005011324861,
+        "b": -0.1565455459689284,
+        "threshold": 0.2417235715540446
+      },
+      "fit_seconds": 12.994235000000117
+    },
+    "random_forest": {
+      "raw_roc_auc": 0.48164781548015084,
+      "raw_average_precision": 0.1194114263747304,
+      "roc_auc": 0.48164781548015084,
+      "average_precision": 0.1194114263747304,
+      "precision": 0.10822510822510822,
+      "recall": 0.9259259259259259,
+      "f1": 0.1937984496124031,
+      "brier": 0.20064203179853307,
+      "confusion_matrix": [
+        [
+          50,
+          618
+        ],
+        [
+          6,
+          75
+        ]
+      ],
+      "calibration": {
+        "applied": false,
+        "a": -0.06767017280677044,
+        "b": -0.8978955686705116,
+        "threshold": 0.31544629122438045
+      },
+      "fit_seconds": 0.588415391000126
+    },
+    "xgboost": {
+      "raw_roc_auc": 0.49164633695571824,
+      "raw_average_precision": 0.11166747386278535,
+      "roc_auc": 0.49164633695571824,
+      "average_precision": 0.11166747386278535,
+      "precision": 0.10545454545454545,
+      "recall": 0.7160493827160493,
+      "f1": 0.1838351822503962,
+      "brier": 0.13212106676427304,
+      "confusion_matrix": [
+        [
+          176,
+          492
+        ],
+        [
+          23,
+          58
+        ]
+      ],
+      "calibration": {
+        "applied": true,
+        "a": 0.13088729359043852,
+        "b": -0.7482399573011135,
+        "threshold": 0.2795242159265584
+      },
+      "fit_seconds": 0.1535093899997264
+    },
+    "hybrid_cpu": {
+      "raw_roc_auc": 0.5480150809492127,
+      "raw_average_precision": 0.13314588274307465,
+      "roc_auc": 0.5480150809492127,
+      "average_precision": 0.13314588274307465,
+      "precision": 0.11058451816745656,
+      "recall": 0.8641975308641975,
+      "f1": 0.19607843137254902,
+      "brier": 0.1483307187578549,
+      "confusion_matrix": [
+        [
+          105,
+          563
+        ],
+        [
+          11,
+          70
+        ]
+      ],
+      "calibration": {
+        "applied": true,
+        "a": 1.9178523577203583,
+        "b": -0.003641062938305732,
+        "threshold": 0.1902912278787698
+      },
+      "fit_seconds": 15.44324759500023
+    }
+  },
+  "hybrid_selection": [
+    {
+      "text_weight": 0.25,
+      "validation_ap": 0.42636740655693167
+    },
+    {
+      "text_weight": 0.5,
+      "validation_ap": 0.5208755011792381
+    },
+    {
+      "text_weight": 0.75,
+      "validation_ap": 0.544606295298507
+    },
+    {
+      "text_weight": 1.0,
+      "validation_ap": 0.49812152996004
+    }
+  ],
+  "hybrid_text_weight": 0.75
+}
