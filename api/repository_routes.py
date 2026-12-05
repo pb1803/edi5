@@ -91,3 +91,12 @@ def research_evidence():
         return {'repository_holdout':json.loads((root/'repository-holdout.json').read_text(encoding='utf-8')),
                 'context_pilot':json.loads((root/'research/context-pilot-summary.json').read_text(encoding='utf-8'))}
     except (OSError,ValueError):raise HTTPException(503,'Research evidence not available.')
+
+
+@router.get('/calibration-followup')
+def calibration_followup():
+    """Separate exploratory report; does not alter deployed score calibration."""
+    import json
+    from pathlib import Path
+    try:return json.loads((Path(__file__).resolve().parents[1]/'docs/research/monotonic-calibration.json').read_text(encoding='utf-8'))
+    except (OSError,ValueError):raise HTTPException(503,'Calibration follow-up not available.')
