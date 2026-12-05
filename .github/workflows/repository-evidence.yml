@@ -1,0 +1,48 @@
+name: Repository intelligence evidence
+on:
+  push:
+    branches: [repo-intelligence]
+    paths:
+      - '.github/workflows/repository-evidence.yml'
+      - 'src/preflight/repository.py'
+      - 'src/preflight/github_snapshot.py'
+      - 'scripts/verify_public_repositories.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  checks: read
+  pull-requests: read
+jobs:
+  external-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests==2.32.5 PyYAML==6.0.3
+      - run: python -m scripts.verify_public_repositories
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-scan-evidence
+          path: public-scan-evidence.json
+  label-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests==2.32.5 PyYAML==6.0.3
+      - run: python -m scripts.mine_ci_expansion --repos openai/swarm paulmillr/noble-hashes pallets/click --out /tmp/label-pilot --limit 3 --scan-limit 8 --metadata-only
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: python -c 'import json; r=json.load(open("/tmp/label-pilot/summary.json")); assert r["accepted"]>0, "no exact-head CI labels retrieved"'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-label-pilot-summary
+          path: /tmp/label-pilot/summary.json
