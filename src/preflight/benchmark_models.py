@@ -36,7 +36,12 @@ def load_benchmark(root):
 def scores(diff,root):
     from .calibration import calibrate
     report,models=load_benchmark(str(root));row=features(clean_diff(diff));out={}
+    try: followup=json.loads((Path(root)/'research/monotonic-calibration.json').read_text())['models']
+    except (OSError,ValueError,KeyError): followup={}
     for name,model in models.items():
         p=float(model.predict_proba([row])[0,1]);cal=report['models'][name]['calibration'];adjusted=calibrate(p,cal)
         out[name]={'raw':p,'calibrated':adjusted,'threshold':cal['threshold'],'alert':adjusted>=cal['threshold'],'negative_calibration_slope':cal['a']<0}
+        if name in followup:
+            m=followup[name]['calibration'];q=calibrate(p,m)
+            out[name]['monotonic']={'calibrated':q,'threshold':m['threshold'],'alert':q>=m['threshold'],'slope':m['a']}
     return {'features':dict(zip(report['features'],row)),'models':out,'scope':'Legacy diff-only benchmark comparators; not the production model. Weak held-out discrimination; not a safety guarantee.'}
