@@ -27,3 +27,11 @@ python -m scripts.train_context --data /path/to/context-run/context.jsonl --hold
 ```
 
 Only after training and held-out evaluation should this context model be considered for serving. The current repository scan predicts using the existing diff-only model, not a context-trained classifier. Full multilingual semantics, dependency vulnerability advisories, graph learning and independent external holdout performance remain open research.
+
+## Measured follow-up evidence
+
+- Full integration workflow [47506863178](https://github.com/pb1803/edi5/actions/runs/47506863178) and Docker smoke test [47506863252](https://github.com/pb1803/edi5/actions/runs/47506863252) passed. The Docker image serves a real calibrated TF-IDF prediction and both comparator artifacts.
+- Public repository scans: [47506799062](https://github.com/pb1803/edi5/actions/runs/47506799062). Click 110/112 supported files, 249 edges, 9 changes, 75 impacted; Swarm 270/270, 36 edges, 1 change, 0 impacted; ABIType 133/134, 224 edges, 6 changes, 0 impacted. Noble Hashes exceeded the download bound. These are functionality checks, not CI prediction accuracy.
+- New exact-head mining [47507027291](https://github.com/pb1803/edi5/actions/runs/47507027291) collected 60 public diffs (56 pass, 4 fail) across five sources, generated 12 complete 20-feature vectors from 20 attempts (11 pass, 1 fail). Only sanitized numeric vectors and aggregate reports are published. Context model is not trained.
+- Repository-disjoint exploratory benchmark: `python -m scripts.benchmark_repo_holdout --data DIR --out NEW_DIR`; report in `docs/repository-holdout.json`. Hash-ordered groups, 2274/644/749 train/validation/test, test repos Scrapy and Django REST Framework. Word TF-IDF ROC-AUC 0.5595, char TF-IDF 0.5470, RF 0.4816, XGB 0.4916, CPU hybrid 0.5480. Hybrid selected 75% text, 25% tree on validation. Negative Platt slope rejected in this protocol. No serving change; previously examined source dataset, not independent external validation.
+- Render deployment Blueprint is committed for a separate free service on this branch. Deployment needs explicit workspace confirmation; old services remain untouched. GPU runtime and npm registry publication are not performed by these CI jobs.
