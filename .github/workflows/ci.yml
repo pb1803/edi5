@@ -1,7 +1,7 @@
 name: Preflight v3 tests
 on:
   push:
-    branches: [main, preflight-v3]
+    branches: [main, preflight-v3, repo-intelligence]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -23,6 +23,8 @@ jobs:
           node-version: '22'
       - run: npm install && npm run build
         working-directory: frontend
+      - run: npm test && npm pack --dry-run
+        working-directory: cli
       - run: npm install && npm run compile
         working-directory: vscode-extension
   checkpoint-test:
