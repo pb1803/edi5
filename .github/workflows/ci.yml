@@ -23,8 +23,12 @@ jobs:
           node-version: '22'
       - run: npm install && npm run build
         working-directory: frontend
-      - run: npm test && npm pack --dry-run
+      - run: npm test && npm pack --pack-destination "$RUNNER_TEMP"
         working-directory: cli
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preflight-cli-package
+          path: ${{ runner.temp }}/preflight-ci-cli-*.tgz
       - run: npm install && npm run compile
         working-directory: vscode-extension
   checkpoint-test:
