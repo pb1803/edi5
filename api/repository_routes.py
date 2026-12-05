@@ -33,7 +33,8 @@ class Pair(BaseModel):
 
 
 def report(a,b):
-    d=compare(a,b);diff=diff_for(a,b);d['prediction']=None;d['tree_comparison']=None
+    from src.preflight.security_review import compare_security
+    d=compare(a,b);d['security_review']=compare_security(a,b);diff=diff_for(a,b);d['prediction']=None;d['tree_comparison']=None
     if diff:
         # The existing trained model is a diff-only model, not yet repository-context trained.
         from src.preflight.predictor import predict
