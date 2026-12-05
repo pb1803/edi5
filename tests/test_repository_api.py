@@ -1,0 +1,15 @@
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from api.repository_routes import router
+import sys,types
+
+def test_snapshot_api_with_model_stub(monkeypatch):
+    # This unit test checks the route contract, not the separately tested production predictor.
+    fake=types.ModuleType('src.preflight.predictor');fake.predict=lambda diff,files:{'failure_probability':.1,'probability_calibrated':True,'model_mode':'test-stub'}
+    monkeypatch.setitem(sys.modules,'src.preflight.predictor',fake)
+    app=FastAPI();app.include_router(router);c=TestClient(app)
+    base=[{'path':'a.py','content':'def f():\n    return 1'},{'path':'b.py','content':'from a import f'}];head=[{'path':'a.py','content':'def g():\n    return 1'},base[1]]
+    r=c.post('/api/repository/snapshots',json={'base':base,'head':head});assert r.status_code==200,r.text
+    d=r.json();assert d['static_risk']=='High' and d['impacted_count']==1 and d['prediction']['model_mode']=='test-stub' and d['tree_comparison']['models']['random_forest']['negative_calibration_slope']
+    r=c.post('/api/repository/snapshots',json={'base':base,'head':head,'head_omitted':1});assert r.status_code==200 and not r.json()['coverage']['complete_supported_scope'] and r.json()['prediction'] is None
+    assert c.get('/api/repository/benchmark').json()['counts']['test']==581
