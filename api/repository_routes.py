@@ -110,3 +110,12 @@ def gpu_evaluation():
     from pathlib import Path
     try:return json.loads((Path(__file__).resolve().parents[1]/'docs/research/codebert-v3-gpu.json').read_text(encoding='utf-8'))
     except (OSError,ValueError):raise HTTPException(503,'GPU evaluation not available.')
+
+
+@router.get('/context-evaluation')
+def context_evaluation():
+    """Learned context models are measured research, not enabled for serving."""
+    import json
+    from pathlib import Path
+    try:return json.loads((Path(__file__).resolve().parents[1]/'docs/research/context-grouped.json').read_text(encoding='utf-8'))
+    except (OSError,ValueError):raise HTTPException(503,'Context evaluation unavailable.')
