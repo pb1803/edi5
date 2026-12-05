@@ -1,18 +1,30 @@
 """Compute exact-commit repository features from a private expanded PR dataset."""
 import argparse,json,time
 from pathlib import Path
-from collections import Counter
+from collections import Counter, defaultdict, deque
 from src.preflight.github_snapshot import fetch_pair
 from src.preflight.repository import compare
 from src.preflight.context_features import vector,NAMES,SCHEMA_VERSION
 
 
+def interleave_records(stream):
+    """Round-robin repositories without using CI outcome for ordering."""
+    groups=defaultdict(deque)
+    for line in stream:
+        row=json.loads(line)
+        groups[row.get('repo','')].append(row)
+    while groups:
+        for repo in list(groups):
+            yield groups[repo].popleft()
+            if not groups[repo]:del groups[repo]
+
+
 def run(records,out,limit):
     out=Path(out);out.mkdir(parents=True,exist_ok=False);counts=Counter();seen=set();start=time.monotonic()
     with Path(records).open(encoding='utf-8') as f,(out/'context.jsonl').open('w',encoding='utf-8') as writer:
-        for line in f:
+        for row in interleave_records(f):
             if counts['attempted']>=limit:break
-            row=json.loads(line);key=(row.get('repo'),row.get('head_sha'))
+            key=(row.get('repo'),row.get('head_sha'))
             if key in seen or row.get('label') not in (0,1) or not row.get('merge_base_sha') or not row.get('diff_text'):continue
             seen.add(key);counts['attempted']+=1
             try:
