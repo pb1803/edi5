@@ -50,8 +50,17 @@ def label_checks(checks,sha):
     return int(any(c['conclusion']!='success' for c in relevant)),[{'name':c['name'],'conclusion':c['conclusion'],'id':c['id']} for c in relevant]
 
 
+def label_workflow_runs(runs,sha):
+    """Fallback only when no substantive exact-head check runs exist."""
+    checks=[]
+    for r in runs:
+        if r.get('event') not in ('pull_request','push') or r.get('head_sha')!=sha:continue
+        checks.append({'id':r['id'],'head_sha':r['head_sha'],'name':r.get('name',''),'status':r.get('status'),'conclusion':r.get('conclusion'),'app':{'slug':'github-actions-workflow'}})
+    return label_checks(checks,sha)
+
+
 def mine(repos,out,limit=50,scan_limit=150,metadata_only=False):
-    out=Path(out);out.mkdir(parents=True,exist_ok=False);api=GitHub();summary={'protocol':'latest substantive completed exact-head check runs; timeout=failure; no canceled/ambiguous outcomes; PR compare diff at exact head/merge-base; metadata-only runs do not fetch diffs','metadata_only':metadata_only,'sources':{},'accepted':0,'labels':{'0':0,'1':0},'started_at':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'status':'running'};seen=set();hashes=set()
+    out=Path(out);out.mkdir(parents=True,exist_ok=False);api=GitHub();summary={'protocol':'latest substantive completed exact-head check runs (workflow-run fallback if no relevant checks); timeout=failure; no canceled/ambiguous outcomes; PR compare diff at exact head/merge-base; metadata-only runs do not fetch diffs','metadata_only':metadata_only,'sources':{},'accepted':0,'labels':{'0':0,'1':0},'started_at':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'status':'running'};seen=set();hashes=set()
     def save(): (out/'summary.json').write_text(json.dumps(summary,indent=2))
     save()
     with (out/'records.jsonl').open('w',encoding='utf-8') as f:
@@ -67,8 +76,12 @@ def mine(repos,out,limit=50,scan_limit=150,metadata_only=False):
                         if key in seen or not SHA.fullmatch(sha) or not SHA.fullmatch(base):counts['invalid']+=1;continue
                         try:
                             checks=list(api.pages(f'/repos/{repo}/commits/{sha}/check-runs','check_runs',filter='latest'));label,selected=label_checks(checks,sha)
+                            label_source='check-runs'
+                            relevant=any(c.get('head_sha')==sha and CI.search(c.get('name','')) and not ADMIN.search(c.get('name','')) for c in checks)
+                            if label is None and not relevant:
+                                runs=list(api.pages(f'/repos/{repo}/actions/runs','workflow_runs',head_sha=sha));label,selected=label_workflow_runs(runs,sha);label_source='workflow-runs'
                             if label is None:counts['unlabeled']+=1;continue
-                            row={'repo':repo,'pr_number':pr['number'],'head_sha':sha,'base_sha':base,'created_at':pr['created_at'],'label':label,'checks':selected,'license':summary['sources'][repo]['license']}
+                            row={'repo':repo,'pr_number':pr['number'],'head_sha':sha,'base_sha':base,'created_at':pr['created_at'],'label':label,'label_source':label_source,'checks':selected,'license':summary['sources'][repo]['license']}
                             if not metadata_only:
                                 comparison=api.get(f'/repos/{repo}/compare/{base}...{sha}')
                                 merge=(comparison.get('merge_base_commit') or {}).get('sha','');files=comparison.get('files') or []
