@@ -9,7 +9,7 @@ class DemoGuard:
         self.app=app; self.per_minute=per_minute; self.max_bytes=max_bytes; self.recent=deque()
 
     async def __call__(self, scope, receive, send):
-        if scope['type']!='http' or scope['path'] not in ('/predict','/static','/health/demo'):
+        if scope['type']!='http' or scope['path'] not in ('/predict','/static','/health/demo','/api/repository/scan','/api/repository/snapshots'):
             return await self.app(scope,receive,send)
         now=time.monotonic()
         while self.recent and self.recent[0]<now-60: self.recent.popleft()
