@@ -100,3 +100,12 @@ def calibration_followup():
     from pathlib import Path
     try:return json.loads((Path(__file__).resolve().parents[1]/'docs/research/monotonic-calibration.json').read_text(encoding='utf-8'))
     except (OSError,ValueError):raise HTTPException(503,'Calibration follow-up not available.')
+
+
+@router.get('/gpu-evaluation')
+def gpu_evaluation():
+    """Offline GPU results are distinct from the currently loaded serving model."""
+    import json
+    from pathlib import Path
+    try:return json.loads((Path(__file__).resolve().parents[1]/'docs/research/codebert-v3-gpu.json').read_text(encoding='utf-8'))
+    except (OSError,ValueError):raise HTTPException(503,'GPU evaluation not available.')
