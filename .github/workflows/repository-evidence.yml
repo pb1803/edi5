@@ -11,6 +11,7 @@ on:
 permissions:
   contents: read
   checks: read
+  actions: read
   pull-requests: read
 jobs:
   external-scan:
@@ -37,7 +38,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install requests==2.32.5 PyYAML==6.0.3
-      - run: python -m scripts.mine_ci_expansion --repos openai/swarm paulmillr/noble-hashes pallets/click --out /tmp/label-pilot --limit 3 --scan-limit 8 --metadata-only
+      - run: python -m scripts.mine_ci_expansion --repos openai/swarm wevm/abitype pallets/click vitejs/vite --out /tmp/label-pilot --limit 3 --scan-limit 25 --metadata-only
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - run: python -c 'import json; r=json.load(open("/tmp/label-pilot/summary.json")); assert r["accepted"]>0, "no exact-head CI labels retrieved"'
