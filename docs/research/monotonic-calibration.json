@@ -1,0 +1,63 @@
+{
+  "protocol": "Fixed previously fitted models; positive-slope Platt fit on middle chronological validation block, F1 threshold on final block; previously examined held-out data, exploratory follow-up only",
+  "counts": {
+    "calibration": 140,
+    "threshold": 141,
+    "test": 581,
+    "test_failures": 83
+  },
+  "models": {
+    "random_forest": {
+      "calibration": {
+        "method": "platt",
+        "a": 0.001,
+        "b": -1.8512925632952086,
+        "threshold": 0.1357446104649686
+      },
+      "roc_auc": 0.6011274011709489,
+      "average_precision": 0.20793753989185987,
+      "raw_roc_auc": 0.6011274011709489,
+      "raw_average_precision": 0.20793753989185987,
+      "brier": 0.1224978742893417,
+      "precision": 0.21212121212121213,
+      "recall": 0.1686746987951807,
+      "f1": 0.18791946308724833,
+      "confusion_matrix": [
+        [
+          446,
+          52
+        ],
+        [
+          69,
+          14
+        ]
+      ]
+    },
+    "xgboost": {
+      "calibration": {
+        "method": "platt",
+        "a": 0.42296553920859387,
+        "b": -1.5762669623176253,
+        "threshold": 0.19807289971788017
+      },
+      "roc_auc": 0.4913388493733972,
+      "average_precision": 0.17090724154157544,
+      "raw_roc_auc": 0.4913388493733972,
+      "raw_average_precision": 0.17090724154157544,
+      "brier": 0.12391387911916896,
+      "precision": 0.2,
+      "recall": 0.14457831325301204,
+      "f1": 0.16783216783216784,
+      "confusion_matrix": [
+        [
+          450,
+          48
+        ],
+        [
+          71,
+          12
+        ]
+      ]
+    }
+  }
+}

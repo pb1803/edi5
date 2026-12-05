@@ -1,0 +1,130 @@
+name: Context training data expansion round three
+on:
+  push:
+    branches: [repo-intelligence]
+    paths:
+      - '.github/workflows/context-expansion-round3.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+  actions: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {repo: pytest-dev/pluggy, slug: pluggy}
+          - {repo: pytest-dev/iniconfig, slug: iniconfig}
+          - {repo: python-jsonschema/rpds, slug: rpds}
+          - {repo: pallets/werkzeug, slug: werkzeug}
+          - {repo: pypa/pip-audit, slug: pip-audit}
+          - {repo: python-trio/sniffio, slug: sniffio}
+          - {repo: encode/starlette, slug: starlette}
+          - {repo: pypa/hatch, slug: hatch}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests==2.32.5 PyYAML==6.0.3
+      - name: Collect natural recent-PR sample with exact-head outcomes
+        run: python -m scripts.mine_ci_expansion --repos "${{ matrix.repo }}" --out /tmp/raw --limit 60 --scan-limit 150
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Compute supported-file repository context features
+        run: python -m scripts.build_context_dataset --records /tmp/raw/records.jsonl --out /tmp/context --limit 60
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: context-${{ matrix.slug }}
+          path: |
+            /tmp/raw/summary.json
+            /tmp/context/summary.json
+            /tmp/context/context.jsonl
+          retention-days: 30
+      - name: Clean raw source
+        if: always()
+        run: rm -rf /tmp/raw
+  aggregate:
+    needs: collect
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: context-*
+          path: /tmp/batches
+      - uses: actions/download-artifact@v4
+        with:
+          name: expanded-context-round2
+          run-id: 47509852075
+          github-token: ${{ github.token }}
+          path: /tmp/batches/prior
+      - name: Aggregate only deduplicated numeric vectors and report class coverage
+        run: |
+          python - <<'PY'
+          import collections, json, pathlib
+          output=pathlib.Path('/tmp/context-aggregate')
+          output.mkdir()
+          seen=set()
+          counts=collections.defaultdict(collections.Counter)
+          with (output/'context.jsonl').open('w') as f:
+              for path in sorted(pathlib.Path('/tmp/batches').rglob('context.jsonl')):
+                  for line in path.read_text().splitlines():
+                      row=json.loads(line)
+                      key=(row['repo'],row['head_sha'])
+                      if key in seen: continue
+                      seen.add(key)
+                      assert len(row['features'])==20 and row['label'] in (0,1)
+                      f.write(json.dumps(row)+'\n')
+                      counts[row['repo']][str(row['label'])]+=1
+          summary={'total':len(seen),'repositories':dict(counts),'status':'data collection only; no trained context model claimed'}
+          (output/'summary.json').write_text(json.dumps(summary,indent=2))
+          print(json.dumps(summary,indent=2))
+          assert seen, 'No complete repository vectors retrieved'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: expanded-context-round3
+          path: /tmp/context-aggregate/
+          retention-days: 30
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - name: Train matched context and diff-only classifiers only if independent split requirements pass
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from scripts.train_context import run
+          out=Path('/tmp/context-model')
+          try:
+              report=run('/tmp/context-aggregate/context.jsonl',['pypa/build'],out)
+              status={'status':'trained','metrics':report}
+          except ValueError as exc:
+              if 'insufficient independent labels' not in str(exc): raise
+              status={'status':'insufficient data','reason':str(exc)}
+              out.mkdir(exist_ok=True)
+          (out/'training-status.json').write_text(json.dumps(status,indent=2))
+          print(json.dumps(status,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: context-model-round3
+          path: /tmp/context-model/
+          retention-days: 30

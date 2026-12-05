@@ -1,0 +1,55 @@
+name: Repository release container smoke test
+on:
+  push:
+    branches: [repo-intelligence]
+    paths:
+      - '.github/workflows/container-smoke.yml'
+      - 'Dockerfile'
+      - 'api/**'
+      - 'src/**'
+      - 'frontend/**'
+      - 'docs/tree-artifacts/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  docker-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t preflight-sprint .
+      - name: Start deployment image
+        run: docker run --name preflight-sprint -d -p 127.0.0.1:18000:10000 -e PORT=10000 preflight-sprint
+      - name: Exercise production serving and comparison models
+        run: |
+          python - <<'PY'
+          import json,time,urllib.request
+          root='http://127.0.0.1:18000'
+          def req(path,data=None):
+              req=urllib.request.Request(root+path,data=json.dumps(data).encode() if data is not None else None,headers={'Content-Type':'application/json'})
+              with urllib.request.urlopen(req,timeout=40) as r:
+                  return r.read().decode()
+          for _ in range(45):
+              try:
+                  assert json.loads(req('/health'))['status']=='healthy'
+                  break
+              except Exception:time.sleep(2)
+          else:raise RuntimeError('Service never healthy')
+          assert '<html' in req('/').lower()
+          health=json.loads(req('/health/models'));assert health['loaded']['tfidf'] and health['loaded']['xgboost'],health
+          benchmark=json.loads(req('/api/repository/benchmark'));assert benchmark['counts']['test']==581
+          base=[{'path':'a.py','content':'def f():\n    return 1'},{'path':'b.py','content':'from a import f'}]
+          head=[{'path':'a.py','content':'def g():\n    return 1'},base[1]]
+          report=json.loads(req('/api/repository/snapshots',{'base':base,'head':head}))
+          assert report['static_risk']=='High' and report['impacted_count']==1,report
+          assert report['prediction']['model_mode']!='heuristic',report
+          assert set(report['tree_comparison']['models'])=={'random_forest','xgboost'},report
+          print(json.dumps({'health':health,'static_risk':report['static_risk'],'impact':report['impacted_count'],'counts':report['counts'],'prediction':report['prediction'],'comparators':report['tree_comparison']['models']},indent=2))
+          PY
+      - name: Container logs
+        if: always()
+        run: docker logs preflight-sprint || true
+      - name: Cleanup
+        if: always()
+        run: docker rm -f preflight-sprint || true

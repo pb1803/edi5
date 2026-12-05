@@ -9,9 +9,11 @@ from pydantic import BaseModel, Field, field_validator
 from src.preflight.predictor import predict
 from src.preflight.artifacts import paths_from_env, load_models
 from src.preflight.static import analyze
+from api.repository_routes import router as repository_router
 
 ROOT = Path(__file__).resolve().parents[1]
 app = FastAPI(title='Preflight v3',version='3.0.0')
+app.include_router(repository_router)
 if os.getenv('PREFLIGHT_PUBLIC_DEMO')=='1':
     from api.demo_guard import DemoGuard
     app.add_middleware(DemoGuard)

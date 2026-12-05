@@ -1,0 +1,34 @@
+name: Reproduce grouped repository-context training
+on:
+  push:
+    branches: [repo-intelligence]
+    paths: ['.github/workflows/context-grouped.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: expanded-context-round3
+          run-id: 47520296959
+          github-token: ${{ github.token }}
+          path: /tmp/context-data
+      - run: pip install -r requirements.txt
+      - run: python -m scripts.train_context_grouped --data /tmp/context-data/context.jsonl --out /tmp/context-grouped
+        env:
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trained-context-research-models
+          path: /tmp/context-grouped/
+          retention-days: 90

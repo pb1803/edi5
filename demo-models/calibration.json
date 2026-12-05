@@ -1,17 +1,19 @@
 {
   "tfidf": {
+    "method": "platt",
     "a": 1.1137799902078742,
     "b": -2.2711081346121484,
-    "threshold": 0.09607693640383781
+    "threshold": 0.11002778481391881
   },
   "xgboost": {
+    "method": "platt",
     "a": 0.6716981569034859,
     "b": -2.3023342254931816,
-    "threshold": 0.11533951338161195
+    "threshold": 0.10635006629362792
   },
   "_meta": {
     "format_version": 3,
-    "run_id": "faculty-demo-original-baseline",
+    "run_id": "20261205T115913Z-03d04b40-cpu-portable",
     "sha256": {
       "tfidf": "ba8c6ba253ebdbc73c8677d00464024b27ccec242de3d717a7c601712f66bdfe",
       "xgboost": "f620a9a14680d6c7ddd723fd95852c1c27ddae2940aee4540ed777e1449b3227"
