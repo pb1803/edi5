@@ -70,3 +70,9 @@ Verification command and result:
 Evidence / artifact link:
 Limitations or blockers:
 Next step:
+
+## 2026-12-05 — Repository intelligence implementation
+- Trained RF and XGBoost on identical original chronological splits (2535/561/581) with six configurations each. RF raw ROC-AUC 0.6011, XGB 0.4913; calibrated F1 0.1423 and 0.1678 respectively. Negative RF calibration slope disclosed; existing deployed TF-IDF retained.
+- Added bounded base/head snapshot scanning, cross-file import and dependency graph, transitive impact, introduced/pre-existing/resolved findings, pipeline stage attribution, portable comparison artifacts, dashboard, and npm staged-index CLI with privacy-first local mode.
+- Local new-feature checks: 17 Python tests and 2 Node tests passed; CLI tarball built. TypeScript transpilation and notebook syntax checks passed. Full branch CI and deployment verification pending.
+- Added exact-head CI-label mining, independent holdout preparation, 20-feature repository context dataset/training contracts, and GPU notebook. Expanded data/context model/GPU training not yet complete.
