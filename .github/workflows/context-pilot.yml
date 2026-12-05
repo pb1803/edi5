@@ -1,0 +1,48 @@
+name: Repository context dataset pilot
+on:
+  push:
+    branches: [repo-intelligence]
+    paths:
+      - '.github/workflows/context-pilot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+  actions: read
+jobs:
+  context-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - name: Collect bounded public PR diffs privately in ephemeral runner
+        run: python -m scripts.mine_ci_expansion --repos pallets/itsdangerous sindresorhus/ky wevm/abitype pallets/click vitejs/vite --out /tmp/preflight-context-pilot --limit 12 --scan-limit 35
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Generate exact-commit context vectors
+        run: python -m scripts.build_context_dataset --records /tmp/preflight-context-pilot/records.jsonl --out /tmp/preflight-context-vectors --limit 20
+      - name: Summarize eligibility, never pretend a tiny one-class pilot is a trained model
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          mine=json.loads(Path('/tmp/preflight-context-pilot/summary.json').read_text())
+          context=json.loads(Path('/tmp/preflight-context-vectors/summary.json').read_text())
+          print(json.dumps({'mining':mine,'context':context,'training_status':'not attempted; requires independent split minimums'},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sanitized-context-pilot
+          path: |
+            /tmp/preflight-context-pilot/summary.json
+            /tmp/preflight-context-vectors/summary.json
+            /tmp/preflight-context-vectors/context.jsonl
+      - name: Remove raw public source from runner
+        if: always()
+        run: rm -rf /tmp/preflight-context-pilot
