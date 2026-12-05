@@ -79,3 +79,15 @@ def benchmark():
     path=Path(__file__).resolve().parents[1]/'docs/tree-benchmark.json'
     try:return json.loads(path.read_text(encoding='utf-8'))
     except (OSError,ValueError):raise HTTPException(503,'Measured tree benchmark not available.')
+
+
+@router.get('/evidence')
+def research_evidence():
+    """Aggregate only committed measured research reports, never raw source."""
+    import json
+    from pathlib import Path
+    root=Path(__file__).resolve().parents[1]/'docs'
+    try:
+        return {'repository_holdout':json.loads((root/'repository-holdout.json').read_text(encoding='utf-8')),
+                'context_pilot':json.loads((root/'research/context-pilot-summary.json').read_text(encoding='utf-8'))}
+    except (OSError,ValueError):raise HTTPException(503,'Research evidence not available.')
