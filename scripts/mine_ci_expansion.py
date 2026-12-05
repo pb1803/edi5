@@ -8,7 +8,7 @@ from urllib.parse import quote
 import requests
 from src.preflight.github_snapshot import validate_repo,SHA
 
-DEFAULT_REPOS=['openai/swarm','openai/openai-agents-python','langchain-ai/langgraph','huggingface/transformers','paulmillr/noble-hashes','wevm/viem','vitejs/vite','pallets/click']
+DEFAULT_REPOS=['openai/swarm','openai/openai-agents-python','langchain-ai/langgraph','huggingface/transformers','paulmillr/noble-hashes','wevm/viem','vitejs/vite','pallets/click','pallets/itsdangerous','sindresorhus/ky','wevm/abitype']
 CI=re.compile(r'\b(test|tests|build|lint|typecheck|type.check|compile|integration|unit|pytest|ci|format|mypy|ruff|coverage|verify|check)\b',re.I)
 ADMIN=re.compile(r'\b(label|labels|cla|license agreement|stale|triage|review|dependabot|metadata|codeowners)\b',re.I)
 
