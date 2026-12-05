@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "dataset_sha256": "a7f7e22bc8aac2e6e233e7961d4a51cf80e715ddea5f0cf9c9691ab03d95115b",
+  "source_run": 47520296959,
+  "protocol": "Exploratory five-fold stratified repository-grouped cross-fitting on non-holdout sources; first three OOF folds calibrate, last two choose F1 threshold; full pool refit; untouched pypa/build repository test. Not chronological validation; single held-out repository; no serving selection on test.",
+  "counts": {
+    "total": 490,
+    "total_failures": 102,
+    "pool": 440,
+    "pool_failures": 89,
+    "calibration": 266,
+    "calibration_failures": 31,
+    "threshold": 174,
+    "threshold_failures": 58,
+    "test": 50,
+    "test_failures": 13
+  },
+  "fold_repos": [
+    [
+      "pallets/werkzeug",
+      "pypa/pyproject-hooks"
+    ],
+    [
+      "pytest-dev/iniconfig",
+      "pytest-dev/pluggy"
+    ],
+    [
+      "pypa/pip-audit",
+      "python-jsonschema/referencing"
+    ],
+    [
+      "jaraco/zipp",
+      "pallets/itsdangerous",
+      "pypa/twine"
+    ],
+    [
+      "pallets/flask",
+      "pallets/markupsafe",
+      "pypa/hatch",
+      "python-trio/sniffio",
+      "sindresorhus/ky",
+      "tox-dev/pyproject-api"
+    ]
+  ],
+  "holdout_repos": [
+    "pypa/build"
+  ],
+  "models": {
+    "random_forest_diff_only": {
+      "roc_auc": 0.7754677754677755,
+      "average_precision": 0.7207951957033965,
+      "f1": 0.4406779661016949,
+      "precision": 0.2826086956521739,
+      "recall": 1,
+      "brier": 0.2079659032278204,
+      "confusion_matrix": [
+        [
+          4,
+          33
+        ],
+        [
+          0,
+          13
+        ]
+      ],
+      "calibration": {
+        "method": "platt",
+        "a": 0.15164955608263284,
+        "b": -1.9634823973846045,
+        "threshold": 0.09198502222246425
+      },
+      "features": 7,
+      "sha256": "eb8d36e91a019d9c5e19cb6c4c064adc52430b251d1da75ff1855ce53900af3d"
+    },
+    "random_forest_repository_context": {
+      "roc_auc": 0.5613305613305613,
+      "average_precision": 0.28611282663294796,
+      "f1": 0.43636363636363634,
+      "precision": 0.2857142857142857,
+      "recall": 0.9230769230769231,
+      "brier": 0.21297402072510552,
+      "confusion_matrix": [
+        [
+          7,
+          30
+        ],
+        [
+          1,
+          12
+        ]
+      ],
+      "calibration": {
+        "method": "platt",
+        "a": 0.001,
+        "b": -2.025000610561752,
+        "threshold": 0.11645602704921404
+      },
+      "features": 20,
+      "sha256": "6a454d8c76c5a4dbd9449e4c71c4365b72494038d3f8258d204bf98f36a23ead"
+    },
+    "xgboost_diff_only": {
+      "roc_auc": 0.6943866943866944,
+      "average_precision": 0.4812010327044629,
+      "f1": 0.4642857142857143,
+      "precision": 0.3023255813953488,
+      "recall": 1,
+      "brier": 0.2080920785665512,
+      "confusion_matrix": [
+        [
+          7,
+          30
+        ],
+        [
+          0,
+          13
+        ]
+      ],
+      "calibration": {
+        "method": "platt",
+        "a": 0.17834222801193905,
+        "b": -1.920329856708855,
+        "threshold": 0.08804035487486198
+      },
+      "features": 7,
+      "sha256": "e157d015b83bf61da3fcd7ea3169a3cb6b99ac7a5ff5965dbf4b40b86928874a"
+    },
+    "xgboost_repository_context": {
+      "roc_auc": 0.6247401247401247,
+      "average_precision": 0.3472497475533913,
+      "f1": 0.4166666666666667,
+      "precision": 0.45454545454545453,
+      "recall": 0.38461538461538464,
+      "brier": 0.2130340039730072,
+      "confusion_matrix": [
+        [
+          31,
+          6
+        ],
+        [
+          8,
+          5
+        ]
+      ],
+      "calibration": {
+        "method": "platt",
+        "a": 0.001,
+        "b": -2.0250782816806185,
+        "threshold": 0.11638334060868327
+      },
+      "features": 20,
+      "sha256": "decbe15f9780b6a3cf26153e5ef17bbb3792e10479cd931ae0f9f061344b23a2"
+    }
+  }
+}
