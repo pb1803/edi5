@@ -20,3 +20,12 @@ def test_research_evidence_is_measured():
     assert r.status_code==200
     d=r.json();assert d['repository_holdout']['counts']['test']['rows']==749
     assert d['context_pilot']['mining']['accepted']==60 and d['context_pilot']['context']['counts']['accepted']==12
+
+
+def test_calibration_followup_preserves_raw_ranking():
+    app=FastAPI();app.include_router(router);r=TestClient(app).get('/api/repository/calibration-followup')
+    assert r.status_code==200
+    d=r.json();assert d['counts']['test']==581
+    for m in d['models'].values():
+        assert m['calibration']['a']>0
+        assert abs(m['raw_roc_auc']-m['roc_auc'])<1e-10
