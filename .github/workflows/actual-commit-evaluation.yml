@@ -1,0 +1,97 @@
+name: Real external CI outcome evaluation
+on:
+  push:
+    branches: [repo-intelligence]
+    paths: ['.github/workflows/actual-commit-evaluation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+  actions: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {repo: pytest-dev/execnet, slug: execnet}
+          - {repo: pypa/installer, slug: installer}
+          - {repo: python-jsonschema/check-jsonschema, slug: check-jsonschema}
+          - {repo: encode/uvicorn, slug: uvicorn}
+          - {repo: python-trio/outcome, slug: outcome}
+          - {repo: pallets/jinja, slug: jinja}
+          - {repo: aio-libs/yarl, slug: yarl}
+          - {repo: sindresorhus/p-limit, slug: p-limit}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: python -m scripts.mine_ci_expansion --repos "${{ matrix.repo }}" --out /tmp/raw --limit 25 --scan-limit 80
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: python -m scripts.evaluate_actual_commits --records /tmp/raw/records.jsonl --out /tmp/evaluation
+        env:
+          PREFLIGHT_ARTIFACT_DIR: demo-models
+          PREFLIGHT_ENABLE_LLM: '0'
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: external-evaluation-${{ matrix.slug }}
+          path: |
+            /tmp/evaluation/actual-commit-evaluation.json
+            /tmp/raw/summary.json
+          retention-days: 90
+      - if: always()
+        run: rm -rf /tmp/raw
+  aggregate:
+    needs: evaluate
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: external-evaluation-*
+          path: /tmp/evaluation
+      - run: pip install -r requirements.txt
+      - name: Calculate pooled performance and record excluded cases
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from scripts.evaluate_actual_commits import metrics
+          records=[];sources={};skips={};seen=set()
+          for p in sorted(Path('/tmp/evaluation').rglob('actual-commit-evaluation.json')):
+              r=json.loads(p.read_text())
+              sources.update(r['repositories'])
+              for k,v in r['skips'].items():skips[k]=skips.get(k,0)+v
+              for row in r['records']:
+                  key=(row['repo'],row['head_sha'])
+                  if key not in seen:records.append(row);seen.add(key)
+          y=[r['label'] for r in records]
+          c=[r for r in records if r['snapshot_complete']]
+          cy=[r['label'] for r in c]
+          report={'protocol':'Frozen production models; natural closed PR sample; exact-head outcomes; no training or threshold adjustment. Snapshot metrics computed only on complete supported-file scans. CI outcomes are not necessarily code-caused.','overall':{'ml':metrics(y,[r['ml_alert'] for r in records],[r['probability'] for r in records]),'random_forest':metrics(y,[r['comparators']['random_forest']['alert'] for r in records],[r['comparators']['random_forest']['score'] for r in records]),'xgboost':metrics(y,[r['comparators']['xgboost']['alert'] for r in records],[r['comparators']['xgboost']['score'] for r in records]),'diff_static':metrics(y,[r['diff_high'] for r in records]),'complete_snapshot_static':metrics(cy,[r['static_alert'] for r in c]),'complete_snapshot_ml':metrics(cy,[r['ml_alert'] for r in c],[r['probability'] for r in c]),'complete_snapshot_combined':metrics(cy,[r['ml_alert'] or r['static_alert'] for r in c])},'skips':skips,'repositories':sources,'records':records}
+          Path('/tmp/actual-commit-evaluation.json').write_text(json.dumps(report,indent=2,allow_nan=False))
+          print(json.dumps({k:v for k,v in report.items() if k!='records'},indent=2))
+          print('EXAMPLES',json.dumps([r for r in records if r['label']==1][:5]))
+          assert len(set(y))==2,'Both outcome classes are required for an external comparison'
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: external-actual-commit-evaluation
+          path: /tmp/actual-commit-evaluation.json
+          retention-days: 90
