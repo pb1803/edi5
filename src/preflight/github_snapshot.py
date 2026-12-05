@@ -30,11 +30,13 @@ def request(session,url,limit,deadline):
         return bytes(data)
 
 
-def fetch_pair(repo,head='HEAD',base=None):
+def fetch_pair(repo,head='HEAD',base=None, *, exact_verified=False):
     import json
     from urllib.parse import quote
     repo=validate_repo(repo)
     if not REF.fullmatch(head) or '..' in head or (base and (not REF.fullmatch(base) or '..' in base)):raise ValueError('invalid commit/branch ref')
+    if exact_verified and (not SHA.fullmatch(head) or not base or not SHA.fullmatch(base)):
+        raise ValueError('verified snapshot mode requires exact base and head SHAs')
     deadline=time.monotonic()+35
     with requests.Session() as session:
         session.trust_env=False;session.headers.update({'Accept':'application/vnd.github+json','User-Agent':'Preflight-academic-repository-scan'})
@@ -42,7 +44,11 @@ def fetch_pair(repo,head='HEAD',base=None):
             d=json.loads(request(session,f'https://api.github.com/repos/{repo}/commits/{quote(ref,safe="")}',2_000_000,deadline))
             if not SHA.fullmatch(d.get('sha','')):raise ValueError('invalid commit response')
             return d
-        h=commit(head);b=commit(base) if base else (h.get('parents') or [{}])[0]
+        # Batch mining already verifies the exact head and merge-base via GitHub compare.
+        # Avoid two redundant unauthenticated API requests per sample. Archive URLs
+        # remain fixed to public codeload, no credentials or redirects.
+        h={'sha':head} if exact_verified else commit(head)
+        b={'sha':base} if exact_verified else (commit(base) if base else (h.get('parents') or [{}])[0])
         if not SHA.fullmatch(b.get('sha','')):raise ValueError('head has no parent; specify a base commit')
         def archive(sha):return from_zip(request(session,f'https://codeload.github.com/{repo}/zip/{sha}',MAX_ARCHIVE_BYTES,deadline))
         return repo,b['sha'],h['sha'],archive(b['sha']),archive(h['sha'])
