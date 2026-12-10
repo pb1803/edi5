@@ -1,36 +1,21 @@
-# Preflight CLI
+# Preflight CLI 0.6.0
 
-A dependency-free Node.js CLI for inspecting **staged Git changes**, not your unstaged working tree. The default mode is local, read-only and never uploads code. It uses lightweight suspicious-code checks and relative JS/TS import paths; it does not claim to predict CI failure without a trained backend.
+Node.js >=18 and Git. Install a tested tarball: `npm pack` then `npm install -g ./preflight-ci-cli-0.6.0.tgz` from this directory. Registry release requires an authorized npm publisher.
+
+In your own Git repository:
 
 ```sh
-# From the project source, create an installable npm tarball.
-cd cli
-npm test
-npm pack
-npm install -g ./preflight-ci-cli-0.5.0.tgz
-# From a Git repository:
+preflight init --local
+# OR for authorized public source only:
+preflight init --server --send-source
+# OR private trusted local server:
+preflight init --api http://localhost:8000 --send-source
+git add <files>
 preflight scan
-preflight scan --json
-preflight scan --fail-on-high
-preflight scan --head HEAD --base HEAD~1
+preflight check
+preflight hook install
 ```
 
-For AST-based Python repository analysis, transitive dependency analysis and an existing calibrated **diff-only** predictor, explicitly opt into a trusted server:
+Consent is stored in the local Git config (not tracked files). Server mode sends bounded base/head source; do not send secrets or private code to the public academic service. `preflight init --local` resets to offline. `preflight scan --local` overrides for one scan. `preflight status` shows settings. `--verbose` expands model scores; `--json` outputs JSON. `--head REF --base REF` compares committed changes. `--diff-only` sends the actual Git patch, without a repository graph. Explicit `--api URL --send-source` works without saving settings.
 
-```sh
-preflight scan --api https://preflight-repository-intelligence.onrender.com --send-source
-```
-
-Server mode sends bounded base/head snapshots (source code) to the URL. Never send private, confidential or secret-bearing code to the public academic demo. Use your own local server if needed. The scanner does not execute source files, install dependencies or modify Git hooks. It skips generated/vendor files, symlinks, submodules, binary files and oversized entries; coverage is displayed. An incomplete scan exits 2. Exit 1 with `--fail-on-high` means a new high-severity finding; 0 means scan completed, not guaranteed CI success. Node >=18 and Git are required. The package is installable from the tarball; public npm registry publication is a separate authenticated step.
-
-For a large repository, the optional `--diff-only` mode sends only the actual Git patch and skips dependency graph analysis. It includes additions and deletions, and excludes unstaged edits. The same calibrated prediction API is used.
-
-```sh
-preflight scan --api https://preflight-repository-intelligence.onrender.com --send-source --diff-only
-```
-
-Use only non-confidential source with the public service. Local-only scanning remains the default. For private source, run the backend locally. `--fail-on-high` is an explicit static finding gate, not a guarantee that CI will succeed.
-
-## Reading the report
-
-The terminal report shows the actual Git file and line counts, indexed supported-file coverage, calibrated CI failure estimate and threshold, numbered new findings (file, line where available, rule, reason, fix), and potential downstream impacts. ANSI colors are only used on interactive terminals; set NO_COLOR to disable. JSON output preserves the machine-readable report and adds a changes object. Offline mode cannot estimate CI failure probability. HIGH means a high-severity static finding, MEDIUM means review evidence, LOW means no blocking evidence in the analyzed scope, and UNKNOWN means incomplete or unavailable evidence. Diff-only does not compile full source files. The explicit --fail-on-high gate remains static-only and is not an ML guarantee.
+Optional hook refuses existing hooks/custom hooks paths; uninstall removes only managed content. `preflight check` gates new high static findings, not ML alerts alone. Exit 0 means completed without the selected gate; 1 high finding; 2 incomplete or error. No code execution, no guarantee of CI pass. Offline mode lacks trained models and full AST analysis.

@@ -4,13 +4,14 @@ import { spawnSync } from 'node:child_process';
 
 const HOOK = `#!/bin/sh
 # Preflight managed hook
-preflight scan --fail-on-high
+preflight check
 `;
 
 function git(args) {
     return spawnSync('git', args, {
         encoding: 'utf8',
-        windowsHide: true
+        windowsHide: true,
+        timeout: 5000
     });
 }
 
@@ -50,14 +51,16 @@ export function manageHook(action) {
 
         console.log('Preflight hook installed.');
     } else if (action === 'uninstall') {
-        if (!fs.existsSync(hookPath)) {
+        let stat;
+        try { stat=fs.lstatSync(hookPath); } catch (e) { if(e.code!=='ENOENT')throw e; }
+        if (!stat) {
             console.log('No hook installed.');
             return;
         }
 
         if (
-            fs.lstatSync(hookPath).isSymbolicLink() ||
-            fs.readFileSync(hookPath, 'utf8') !== HOOK
+            !stat.isFile() || stat.isSymbolicLink() ||
+            ![HOOK, HOOK.replace('preflight check','preflight scan --fail-on-high')].includes(fs.readFileSync(hookPath, 'utf8'))
         ) {
             throw new Error(
                 'Not a Preflight-managed hook.'

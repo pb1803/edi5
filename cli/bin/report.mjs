@@ -12,7 +12,7 @@ const fixes={
  'unmerged-index':'Resolve the Git index conflict and stage the corrected files.'
 };
 function style(s,color,on){return on?'\x1b['+color+'m'+s+'\x1b[0m':s}
-export function formatReport(r,{color=false}={}){
+export function formatReport(r,{color=false,verbose=true}={}){
  const out=[];const write=s=>out.push(s);const section=s=>{write('');write(style(s,'1;36',color));};
  const diff=r.mode==='diff-only',p=r.prediction,local=r.mode==='local',changes=r.changes;
  const list=(diff?p?.errors:[...(r.introduced||[]),...(r.security_review?.introduced||[])])||[];
@@ -37,14 +37,14 @@ export function formatReport(r,{color=false}={}){
  write('Target: '+(r.git?.head==='STAGED_INDEX'?'Staged Git index':clean(r.git?.head?.slice(0,12)||'selected changes'))+'  |  Base: '+clean(r.git?.base?.slice(0,12)||'initial/unknown'));
  section('CHANGES');
  if(changes){write('Files: '+changes.files+'  |  +'+changes.added+' / -'+changes.deleted+' lines'+(changes.binary?'  |  '+changes.binary+' binary file(s)':''));
- for(const f of changes.entries.slice(0,15))write('  '+(f.added===null?'[binary]':('+'+f.added+' / -'+f.deleted).padEnd(15))+' '+clean(f.file));
- if(changes.files>15)write('  ... '+(changes.files-15)+' more changed files');}
+ for(const f of changes.entries.slice(0,verbose?15:5))write('  '+(f.added===null?'[binary]':('+'+f.added+' / -'+f.deleted).padEnd(15))+' '+clean(f.file));
+ if(changes.files>(verbose?15:5))write('  ... '+(changes.files-(verbose?15:5))+' more changed files');}
  if(!diff){write('Supported changed: '+r.changed_count+'  |  Potentially impacted: '+r.impacted_count);write('Indexed: '+r.coverage.head.indexed+'/'+r.coverage.head.eligible+' supported files (head); '+r.coverage.base.indexed+'/'+r.coverage.base.eligible+' (base)');if(incomplete)write('Skipped: '+clean(JSON.stringify({base:r.coverage.base.skipped,head:r.coverage.head.skipped})));}
  section('CI FAILURE ESTIMATE');
  if(p&&prob(p.failure_probability)){const n=Math.round(24*p.failure_probability);write('  '+pct(p.failure_probability)+'  ['+'#'.repeat(n)+'-'.repeat(24-n)+']  '+clean(p.model_mode||'unknown')+(calibrated?' (calibrated)':' (uncalibrated)'));write('  Alert threshold: '+pct(p.alert_threshold)+'  |  ML alert: '+(alert===null?'Unavailable':alert?'YES':'NO'));}
  else write('  Unavailable - '+(local?'local mode does not load trained models':clean(r.prediction_reason||'no model estimate returned')));
- if(p?.breakdown){const labels={codebert:'CodeBERT',tfidf_baseline:'TF-IDF',xgboost:'XGBoost',static_analysis:'Static heuristic'};write('  Component scores (raw, not probabilities or ensemble weights):');for(const [k,v] of Object.entries(p.breakdown))if(Object.hasOwn(labels,k))write('    '+labels[k]+': '+pct(v));}
- if(r.tree_comparison?.models){write('  Structural research comparators (not primary predictor):');for(const [k,m] of Object.entries(r.tree_comparison.models)){const x=m.monotonic??m;write('    '+clean(k)+': '+pct(x.calibrated)+' | threshold '+pct(x.threshold)+' | '+(x.alert?'ALERT':'no alert'));}}
+ if(verbose&&p?.breakdown){const labels={codebert:'CodeBERT',tfidf_baseline:'TF-IDF',xgboost:'XGBoost',static_analysis:'Static heuristic'};write('  Component scores (raw, not probabilities or ensemble weights):');for(const [k,v] of Object.entries(p.breakdown))if(Object.hasOwn(labels,k))write('    '+labels[k]+': '+pct(v));}
+ if(verbose&&r.tree_comparison?.models){write('  Structural research comparators (not primary predictor):');for(const [k,m] of Object.entries(r.tree_comparison.models)){const x=m.monotonic??m;write('    '+clean(k)+': '+pct(x.calibrated)+' | threshold '+pct(x.threshold)+' | '+(x.alert?'ALERT':'no alert'));}}
  section('FINDINGS  |  '+counts.high+' HIGH  '+counts.medium+' MEDIUM  '+counts.low+' LOW');
  if(!diff)write('  New: '+findings.length+'  |  Existing: '+((r.counts?.pre_existing??0)+(r.security_review?.pre_existing?.length??0))+'  |  Resolved: '+((r.counts?.resolved??0)+(r.security_review?.resolved?.length??0)));
  if(!findings.length)write('  No new findings in the analyzed scope.');
@@ -62,7 +62,8 @@ export function formatReport(r,{color=false}={}){
  if(diff)write('  Diff-only: whole-file syntax and repository dependencies are not checked.');
  if(local)write('  Offline: lightweight rules only; use a trusted backend for AST and ML.');
  write('  Advisory result, not a guarantee of CI success. No code was executed.');
- if(r.limitations?.length&&!local)for(const l of r.limitations)write('  Scope: '+clean(l));
+ if(verbose&&r.limitations?.length&&!local)for(const l of r.limitations)write('  Scope: '+clean(l));
+ if(!verbose)write('  Use --verbose for model scores and scope details.');
  return out.join('\n');
 }
-export function printReport(r){console.log(formatReport(r,{color:!!process.stdout.isTTY&&!Object.hasOwn(process.env,'NO_COLOR')&&process.env.TERM!=='dumb'}))}
+export function printReport(r,verbose=false){console.log(formatReport(r,{verbose,color:!!process.stdout.isTTY&&!Object.hasOwn(process.env,'NO_COLOR')&&process.env.TERM!=='dumb'}))}

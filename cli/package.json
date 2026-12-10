@@ -1,6 +1,6 @@
 {
   "name": "@preflight-ci/cli",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Read-only staged Git commit intelligence and optional calibrated CI risk prediction",
   "type": "module",
   "bin": {
