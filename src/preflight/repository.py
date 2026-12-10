@@ -2,7 +2,7 @@
 from __future__ import annotations
 import ast
 from collections import defaultdict, deque, Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from difflib import unified_diff
 import hashlib
 import io
@@ -33,6 +33,7 @@ class Snapshot:
     inventory: dict[str,str]
     skipped: dict[str,int]
     eligible: int
+    architecture_files: dict[str,str] = field(default_factory=dict)
     @property
     def complete(self): return not self.skipped
 
@@ -69,7 +70,7 @@ def snapshot(items, *, inventory=None, skipped=None, eligible_count=None):
 def from_zip(raw):
     """Read only supported text entries from GitHub archive; never extract to disk."""
     if len(raw)>MAX_ARCHIVE_BYTES: raise ValueError('compressed archive limit exceeded')
-    items=[];inventory={};skipped=Counter();total=0;root=None;count=0;seen=set()
+    items=[];inventory={};skipped=Counter();total=0;root=None;count=0;seen=set();html={};html_bytes=0
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         infos=z.infolist()
         if len(infos)>30_000: raise ValueError('archive entry limit exceeded')
@@ -82,7 +83,19 @@ def from_zip(raw):
             path=parts[1]
             if path in seen: raise ValueError('duplicate archive path')
             seen.add(path)
-            if not eligible(path):continue
+            if not eligible(path):
+                # Architecture-only HTML: separate small budget, no change to ML diff scope.
+                mode=info.external_attr>>16
+                if (PurePosixPath(path).suffix.lower()=='.html' and not (set(PurePosixPath(path).parts)&EXCLUDED)
+                    and len(html)<24 and info.file_size<=MAX_FILE_BYTES and html_bytes+info.file_size<=300_000
+                    and not stat.S_ISLNK(mode) and stat.S_IFMT(mode) in (0,stat.S_IFREG)):
+                    try:
+                        with z.open(info) as stream:data=stream.read(MAX_FILE_BYTES+1)
+                        if len(data)<=MAX_FILE_BYTES:
+                            txt=data.decode('utf-8')
+                            if '\x00' not in txt:html[path]=txt;html_bytes+=len(data)
+                    except (UnicodeDecodeError,RuntimeError,zipfile.BadZipFile):pass
+                continue
             count+=1;inventory[path]=f'{info.CRC:08x}:{info.file_size}'
             mode=info.external_attr>>16
             if stat.S_ISLNK(mode) or (stat.S_IFMT(mode) not in (0,stat.S_IFREG)):skipped['non_regular']+=1;continue
@@ -96,7 +109,9 @@ def from_zip(raw):
                 if '\x00' in text:skipped['binary']+=1;continue
             except (UnicodeDecodeError,RuntimeError,zipfile.BadZipFile):skipped['unreadable']+=1;continue
             items.append((path,text));total+=len(data)
-    return snapshot(items,inventory=inventory,skipped=skipped,eligible_count=count)
+    result=snapshot(items,inventory=inventory,skipped=skipped,eligible_count=count)
+    result.architecture_files=html
+    return result
 
 
 def _module_name(path):
