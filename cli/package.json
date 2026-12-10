@@ -1,5 +1,5 @@
 {
-  "name": "preflight-ci-pb1803",
+  "name": "@pb1803/preflight",
   "version": "0.6.0",
   "description": "Read-only staged Git commit intelligence and optional calibrated CI risk prediction",
   "type": "module",
@@ -24,5 +24,16 @@
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
-  }
+  },
+  "homepage": "https://github.com/pb1803/edi5/tree/repo-intelligence/cli",
+  "bugs": {
+    "url": "https://github.com/pb1803/edi5/issues"
+  },
+  "keywords": [
+    "ci",
+    "git",
+    "pre-commit",
+    "static-analysis",
+    "developer-tools"
+  ]
 }

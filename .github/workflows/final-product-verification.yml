@@ -20,7 +20,7 @@ jobs:
           cd cli
           npm test
           npm pack --pack-destination "$RUNNER_TEMP"
-          npm install -g "$RUNNER_TEMP"/preflight-ci-pb1803-*.tgz
+          npm install -g "$RUNNER_TEMP"/pb1803-preflight-*.tgz
           test "$(preflight --version)" = 0.6.0
           npm pack --dry-run
       - name: Check managed hook on real disposable Git repo
@@ -47,7 +47,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-cli-0.6.0
-          path: ${{ runner.temp }}/preflight-ci-pb1803-*.tgz
+          path: ${{ runner.temp }}/pb1803-preflight-*.tgz
   deployed:
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -94,7 +94,7 @@ jobs:
           set -eu
           cd cli
           npm pack --pack-destination "$RUNNER_TEMP"
-          npm install -g "$RUNNER_TEMP"/preflight-ci-pb1803-*.tgz
+          npm install -g "$RUNNER_TEMP"/pb1803-preflight-*.tgz
           git clone --depth 1 https://github.com/pb1803/TestPilot-QA.git "$RUNNER_TEMP/TestPilot-QA"
           cd "$RUNNER_TEMP/TestPilot-QA"
           git config user.name 'Preflight test'

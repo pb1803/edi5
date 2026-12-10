@@ -20,7 +20,7 @@ git clone -b repo-intelligence https://github.com/pb1803/edi5.git
 cd edi5/cli
 npm test
 npm pack
-npm install -g ./preflight-ci-pb1803-0.6.0.tgz
+npm install -g ./pb1803-preflight-0.6.0.tgz
 ```
 
 From your project:

@@ -20,7 +20,7 @@ jobs:
           cd cli
           npm test
           npm pack --pack-destination "$RUNNER_TEMP"
-          npm install -g "$RUNNER_TEMP"/preflight-ci-pb1803-*.tgz
+          npm install -g "$RUNNER_TEMP"/pb1803-preflight-*.tgz
       - name: Stage a deliberate syntax regression in a real public project
         run: |
           set -eu
