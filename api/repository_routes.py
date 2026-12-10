@@ -49,6 +49,14 @@ def report(a,b):
     from src.preflight.review_decision import review_decision
     findings=d['introduced']+d['security_review']['introduced']
     d['review']=review_decision(d['prediction'],findings,d['coverage']['complete_supported_scope'],d['changed_count'])
+    models=(d['tree_comparison'] or {}).get('models',{})
+    if len(models)==2 and all('monotonic' in m for m in models.values()):
+        alerts={name:m['monotonic']['alert'] for name,m in models.items()}
+        agreement=len(set(alerts.values()))==1
+        d['model_decision']={'alerts':alerts,'agreement':agreement,'policy':'Evaluate both; disagreement or any tree alert prompts review. No per-commit winner is known without an actual outcome.','selection':'dual-model advisory'}
+        if any(alerts.values()) and d['review']['status']=='NO_BLOCKING_EVIDENCE':
+            d['review']['status']='REVIEW';d['review']['reasons'].append('Structural model alert; inspect the change.')
+    else:d['model_decision']=None
     return d
 
 @router.post('/scan')
@@ -137,3 +145,37 @@ def model_selection():
     from pathlib import Path
     try:return json.loads((Path(__file__).resolve().parents[1]/'docs/research/model-selection.json').read_text(encoding='utf-8'))
     except (OSError,ValueError):raise HTTPException(503,'Model selection metadata unavailable.')
+
+
+class PinnedCommit(BaseModel):
+    sha:str=Field(pattern=r'^[a-fA-F0-9]{40}$')
+    base:str|None=Field(default=None,pattern=r'^[a-fA-F0-9]{40}$')
+    message:str=Field(default='',max_length=300)
+    date:str=Field(default='',max_length=40)
+
+class HistoryRequest(BaseModel):
+    repository:str=Field(min_length=3,max_length=220)
+    head:str=Field(default='HEAD',min_length=1,max_length=100)
+    limit:int=Field(default=5,ge=1,le=10)
+    pinned:list[PinnedCommit]|None=Field(default=None,max_length=10)
+
+@router.post('/history')
+def history_remote(payload:HistoryRequest):
+    from src.preflight.history import fetch_history,analyze_history
+    from src.preflight.architecture import architecture
+    with lock:
+        now=time.monotonic()
+        while recent and recent[0]<now-60:recent.popleft()
+        if len(recent)>=6:raise HTTPException(429,'Public GitHub scan quota reached; retry later.')
+        recent.append(now)
+    if not slots.acquire(blocking=False):raise HTTPException(429,'Another repository scan is running.')
+    try:
+        repo,pairs,source,fail,requested=fetch_history(payload.repository,payload.head,payload.limit,
+            [p.model_dump() for p in payload.pinned] if payload.pinned is not None else None)
+        result=analyze_history(pairs,report)
+        return {'repository':repo,'head_sha':pairs[-1][0]['sha'],'metadata_source':source,
+            'requested':requested,'analyzed':len(pairs),'history_fetch_error':fail,
+            'architecture':architecture(pairs[-1][2]),**result}
+    except (ValueError,zipfile.BadZipFile) as exc:raise HTTPException(400,str(exc)) from exc
+    except (requests.RequestException,TimeoutError) as exc:raise HTTPException(502,'GitHub history fetch failed or timed out.') from exc
+    finally:slots.release()
