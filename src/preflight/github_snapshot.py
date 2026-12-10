@@ -47,8 +47,12 @@ def fetch_pair(repo,head='HEAD',base=None, *, exact_verified=False):
         # Batch mining already verifies the exact head and merge-base via GitHub compare.
         # Avoid two redundant unauthenticated API requests per sample. Archive URLs
         # remain fixed to public codeload, no credentials or redirects.
-        h={'sha':head} if exact_verified else commit(head)
-        b={'sha':base} if exact_verified else (commit(base) if base else (h.get('parents') or [{}])[0])
+        # A pair of full immutable hashes needs no branch/parent resolution.
+        # Public codeload itself validates archive availability for this repository.
+        # Never attach credentials or accept arbitrary hosts.
+        pinned=bool(base and SHA.fullmatch(head) and SHA.fullmatch(base))
+        h={'sha':head.lower()} if pinned else commit(head)
+        b={'sha':base.lower()} if pinned else (commit(base) if base else (h.get('parents') or [{}])[0])
         if not SHA.fullmatch(b.get('sha','')):raise ValueError('head has no parent; specify a base commit')
         def archive(sha):return from_zip(request(session,f'https://codeload.github.com/{repo}/zip/{sha}',MAX_ARCHIVE_BYTES,deadline))
         return repo,b['sha'],h['sha'],archive(b['sha']),archive(h['sha'])
