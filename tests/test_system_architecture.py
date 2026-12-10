@@ -11,6 +11,9 @@ def test_real_frontend_api_call_and_client():
     a=architecture(s)['system']
     assert a['requests'][0]['path']=='/run-tests'
     assert a['requests'][0]['target_file']=='backend/main.py'
+    assert a['requests'][0]['handler']=='handle'
+    assert a['requests'][0]['handler_calls'][0]['symbol']=='run'
+    assert 'handle' in a['summary']
     assert {'HTTP','calls','uses client'} <= {e['kind'] for e in a['edges']}
     assert any(n['label']=='Browser automation' for n in a['nodes'])
     assert all(e['evidence'] for e in a['edges'])
@@ -36,4 +39,10 @@ def test_architecture_html_separate_from_scan_scope():
     assert list(s.files)==['app.js'] and s.eligible==1
     a=architecture(s)['system']
     assert a['extra_html_files']==1
-    assert any(n['layer']=='client' and 'index.html' in n['files'] for n in a['nodes'])
+    assert any(n['layer']=='client' and 'index.html' in n['files'] and 'app.js' in n['files'] for n in a['nodes'])
+
+def test_unknown_remote_url_does_not_get_fabricated_local_edge():
+    s=snapshot([('frontend/script.js','fetch("https://example.com/run-tests");'),('main.py','from fastapi import FastAPI\napp=FastAPI()\n@app.get("/run-tests")\ndef handle(): pass')])
+    a=architecture(s)['system']
+    assert not a['requests']
+    assert not any(e['kind']=='HTTP' for e in a['edges'])
