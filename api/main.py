@@ -52,7 +52,12 @@ def model_health():
 def prediction(payload: Prediction):
     if not payload.diff.strip() and not payload.sources():
         raise HTTPException(400,'Provide nonempty diff or complete source files.')
-    return predict(payload.diff,payload.sources())
+    result=predict(payload.diff,payload.sources())
+    from src.preflight.review_decision import review_decision
+    # A diff-only request cannot establish whole-repository completeness.
+    result['review']=review_decision(result,result['errors'],False,int(bool(payload.diff.strip() or payload.sources())))
+    result['review']['scope']='submitted diff and optional source files only'
+    return result
 
 @app.post('/static')
 def static(payload: Prediction):
