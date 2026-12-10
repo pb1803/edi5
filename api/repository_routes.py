@@ -130,3 +130,10 @@ def external_evaluation():
     from pathlib import Path
     try:return json.loads((Path(__file__).resolve().parents[1]/'docs/research/external-commit-evaluation.json').read_text(encoding='utf-8'))
     except (OSError,ValueError):raise HTTPException(503,'External evaluation unavailable.')
+
+@router.get('/model-selection')
+def model_selection():
+    import json
+    from pathlib import Path
+    try:return json.loads((Path(__file__).resolve().parents[1]/'docs/research/model-selection.json').read_text(encoding='utf-8'))
+    except (OSError,ValueError):raise HTTPException(503,'Model selection metadata unavailable.')
