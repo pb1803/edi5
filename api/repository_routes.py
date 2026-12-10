@@ -46,6 +46,9 @@ def report(a,b):
         try:d['tree_comparison']=scores(diff,Path(__file__).resolve().parents[1]/'docs')
         except (OSError,ValueError,ImportError):pass
     else:d['prediction_reason']='No changed supported text or scan coverage incomplete/diff exceeds model limit.'
+    from src.preflight.review_decision import review_decision
+    findings=d['introduced']+d['security_review']['introduced']
+    d['review']=review_decision(d['prediction'],findings,d['coverage']['complete_supported_scope'],d['changed_count'])
     return d
 
 @router.post('/scan')
@@ -119,3 +122,11 @@ def context_evaluation():
     from pathlib import Path
     try:return json.loads((Path(__file__).resolve().parents[1]/'docs/research/context-grouped.json').read_text(encoding='utf-8'))
     except (OSError,ValueError):raise HTTPException(503,'Context evaluation unavailable.')
+
+@router.get('/external-evaluation')
+def external_evaluation():
+    """Frozen CPU external outcomes and pinned examples, not hybrid evaluation."""
+    import json
+    from pathlib import Path
+    try:return json.loads((Path(__file__).resolve().parents[1]/'docs/research/external-commit-evaluation.json').read_text(encoding='utf-8'))
+    except (OSError,ValueError):raise HTTPException(503,'External evaluation unavailable.')
