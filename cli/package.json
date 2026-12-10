@@ -4,7 +4,7 @@
   "description": "Read-only staged Git commit intelligence and optional calibrated CI risk prediction",
   "type": "module",
   "bin": {
-    "preflight": "./bin/preflight.mjs"
+    "preflight": "bin/preflight.mjs"
   },
   "files": [
     "bin",
