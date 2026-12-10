@@ -1,0 +1,140 @@
+name: Final product end-to-end verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [repo-intelligence]
+    paths: ['.github/workflows/final-product-verification.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test and install packaged release
+        run: |
+          cd cli
+          npm test
+          npm pack --pack-destination "$RUNNER_TEMP"
+          npm install -g "$RUNNER_TEMP"/preflight-ci-cli-*.tgz
+          test "$(preflight --version)" = 0.6.0
+          npm pack --dry-run
+      - name: Check managed hook on real disposable Git repo
+        run: |
+          set -eu
+          git init "$RUNNER_TEMP/hook-test"
+          cd "$RUNNER_TEMP/hook-test"
+          git config user.name 'Preflight test'
+          git config user.email 'test@example.invalid'
+          preflight init --local
+          preflight hook install
+          printf 'x = 1\n' > app.py
+          git add app.py
+          git commit -m 'Valid initial change'
+          printf 'token = "FAKE_TEST_SECRET_ONLY"\n' > app.py
+          git add app.py
+          if git commit -m 'Must be blocked'; then echo 'Hook failed to block'; exit 1; fi
+          printf 'x = 2\n' > app.py
+          git add app.py
+          git commit -m 'Corrected change'
+          preflight hook uninstall
+          test ! -e .git/hooks/pre-commit
+      - name: Package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-cli-0.6.0
+          path: ${{ runner.temp }}/preflight-ci-cli-*.tgz
+  deployed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Wait for deployed history API, test real public commit chain
+        run: |
+          python - <<'PY'
+          import json,urllib.request,urllib.error,time,os
+          from pathlib import Path
+          root='https://preflight-repository-intelligence.onrender.com'
+          def req(path,body=None):
+              request=urllib.request.Request(root+path,data=json.dumps(body).encode() if body is not None else None,headers={'Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(request,timeout=100) as r:return json.loads(r.read())
+              except urllib.error.HTTPError as e:
+                  print('HTTP',e.code,path,e.read().decode()[:500],flush=True)
+                  raise
+          for i in range(25):
+              try:
+                  assert '/api/repository/history' in req('/openapi.json')['paths']
+                  break
+              except Exception:time.sleep(10)
+          else:raise RuntimeError('Release not live')
+          rows=[{'sha':'f2f755d406f3d751f7321538f6c93ad8f52c95eb','base':'df0570ac54c24b7ed09fe462c02d156508051d77','message':'Update environment template configuration'},
+                {'sha':'df0570ac54c24b7ed09fe462c02d156508051d77','base':'3ebbcc5f6dc455cb8bffe8650f1e1daf57a6b2bb','message':'Update actions/upload-artifact'},
+                {'sha':'3ebbcc5f6dc455cb8bffe8650f1e1daf57a6b2bb','base':'facdb4e74d2055db739eecdd3ac81b8e0941b132','message':'Update CI/CD pipeline'}]
+          h=req('/api/repository/history',{'repository':'pb1803/PDF_RAG','head':'HEAD','limit':3,'pinned':rows})
+          assert h['analyzed']==3,h.get('history_fetch_error')
+          assert h['head_sha']==rows[0]['sha']
+          assert h['architecture']['indexed']>0 and h['architecture']['edges']
+          evaluated=[c for c in h['commits'] if c['report']['tree_comparison']]
+          assert evaluated,'No actual supported changes evaluated'
+          assert all(set(c['report']['tree_comparison']['models'])=={'random_forest','xgboost'} for c in evaluated)
+          assert all(c['report']['model_decision'] for c in evaluated)
+          print(json.dumps({'repo':h['repository'],'analyzed':h['analyzed'],'evaluable':len(evaluated),'active':len(h['active_issues']),'resolved':len(h['resolved_issues']),'architecture':h['architecture']['description'],'model_decisions':[c['report']['model_decision'] for c in evaluated]},indent=2))
+          Path(os.environ['RUNNER_TEMP'],'real-history.json').write_text(json.dumps(h,indent=2))
+          PY
+      - name: Real cross-file regression using configured short CLI commands
+        run: |
+          set -eu
+          cd cli
+          npm pack --pack-destination "$RUNNER_TEMP"
+          npm install -g "$RUNNER_TEMP"/preflight-ci-cli-*.tgz
+          git clone --depth 1 https://github.com/pb1803/TestPilot-QA.git "$RUNNER_TEMP/TestPilot-QA"
+          cd "$RUNNER_TEMP/TestPilot-QA"
+          git config user.name 'Preflight test'
+          git config user.email 'test@example.invalid'
+          preflight init --server --send-source
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('backend/test_generator.py')
+          t=p.read_text()
+          assert 'def generate_test_cases(url):' in t
+          p.write_text(t.replace('def generate_test_cases(url):','def generate_executable_test_cases(url):',1))
+          PY
+          git add backend/test_generator.py
+          set +e
+          preflight check --verbose > "$RUNNER_TEMP/refactor-blocked.txt"
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/refactor-blocked.txt"
+          test "$status" = 1
+          grep -F 'removed-imported-symbol' "$RUNNER_TEMP/refactor-blocked.txt"
+          grep -F 'backend/main.py:9' "$RUNNER_TEMP/refactor-blocked.txt"
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('backend/main.py')
+          p.write_text(p.read_text().replace('generate_test_cases','generate_executable_test_cases'))
+          PY
+          git add backend/main.py
+          preflight check --json > "$RUNNER_TEMP/refactor-corrected.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads(Path(os.environ['RUNNER_TEMP'],'refactor-corrected.json').read_text())
+          assert r['coverage']['complete_supported_scope']
+          assert not any(f['rule']=='removed-imported-symbol' for f in r['introduced'])
+          print('Cross-file finding cleared')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: real-release-evidence
+          path: |
+            ${{ runner.temp }}/real-history.json
+            ${{ runner.temp }}/refactor-blocked.txt
+            ${{ runner.temp }}/refactor-corrected.json
