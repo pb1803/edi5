@@ -14,11 +14,15 @@ jobs:
       - name: Verify public web application and current release
         run: |
           python - <<'PY'
-          import json,urllib.request,time
+          import json,urllib.request,urllib.error,time
           root='https://preflight-repository-intelligence.onrender.com'
           def request(path,body=None):
               req=urllib.request.Request(root+path,data=None if body is None else json.dumps(body).encode(),headers={'Content-Type':'application/json'})
-              with urllib.request.urlopen(req,timeout=75) as r:return r.read().decode()
+              try:
+                  with urllib.request.urlopen(req,timeout=75) as r:return r.read().decode()
+              except urllib.error.HTTPError as exc:
+                  print('HTTP',exc.code,path,exc.read().decode()[:500],flush=True)
+                  raise
           for attempt in range(15):
               try:
                   assert 'html' in request('/').lower()
