@@ -15,7 +15,7 @@ def metadata(session,repo,head,limit,deadline):
     # Read only public GitHub API. Optional host-only token is never used for archives.
     def get(path):
         return json.loads(request(session,'https://api.github.com/repos/'+repo+path,2_000_000,deadline))
-    rows=get('/commits?sha='+quote(head,safe='')+'&per_page=40')
+    rows=get('/commits?per_page=40'+('' if head=='HEAD' else '&sha='+quote(head,safe='')))
     if not isinstance(rows,list) or not rows:raise ValueError('No GitHub commits found')
     by_sha={x.get('sha'):x for x in rows}
     current=rows[0];out=[]
