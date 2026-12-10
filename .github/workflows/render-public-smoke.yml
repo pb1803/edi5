@@ -24,6 +24,9 @@ jobs:
                   assert 'html' in request('/').lower()
                   gpu=json.loads(request('/api/repository/gpu-evaluation'))
                   assert gpu['run_id']=='20261205T115913Z-03d04b40'
+                  external=json.loads(request('/api/repository/external-evaluation'))
+                  assert external['overall']['ml']['n']==116
+                  assert json.loads(request('/api/repository/model-selection'))['hybrid']['codebert_weight']==.5
                   break
               except Exception as exc:
                   print(type(exc).__name__,flush=True)
@@ -42,5 +45,11 @@ jobs:
           assert set(report['tree_comparison']['models'])=={'random_forest','xgboost'}
           assert report['tree_comparison']['models']['random_forest']['monotonic']['slope']>0
           assert any(f['rule']=='solidity-tx-origin' for f in report['security_review']['introduced'])
+          assert report['review']['status']=='BLOCK_RECOMMENDED'
+          example=external['examples'][1]
+          actual=json.loads(request('/api/repository/scan',{'repository':example['repo'],'head':example['head_sha'],'base':example['base_sha']}))
+          assert actual['head_sha']==example['head_sha'] and actual['base_sha']==example['base_sha']
+          assert actual['changed_count']>0 and actual['prediction']['probability_calibrated']
+          print('REAL HISTORICAL COMMIT',json.dumps({'repo':actual['repository'],'head':actual['head_sha'],'known_ci_failure':example['label'],'changed_files':actual['changed_files'],'review':actual['review'],'prediction':actual['prediction'],'comparators':actual['tree_comparison']['models']}))
           print(json.dumps({'health':health,'gpu_report':gpu['run_id'],'risk':report['static_risk'],'impact':report['impacted_count'],'prediction':report['prediction'],'comparators':report['tree_comparison']['models'],'security':report['security_review']['introduced']},indent=2))
           PY
