@@ -16,7 +16,7 @@ Open the Render application, connect `pb1803/PDF_RAG`, select 5 commits and insp
 In a disposable clone of TestPilot-QA, rename `generate_test_cases` in `backend/test_generator.py` without updating the import in `backend/main.py`. Stage it and use the configured CLI. Expected cross-file finding: removed-imported-symbol at the importer. Correct the importer and call before committing. Do not push deliberately broken source. The test is a deliberate regression, not evidence of naturally observed CI failure.
 
 ## npm release
-Publish only from an authenticated authorized npm account. Verify the scope/package name first, run the tests, inspect the pack contents and run `npm publish --access public`. Do not share an npm credential. If scope ownership is absent, choose an available package name under the publisher's account and update all package/docs/test references before release.
+Publish only from an authenticated authorized npm account. The public registry returned 404 for preflight-ci-pb1803 during the release check; availability is not a reservation. Verify the name again before publishing, run the tests, inspect the pack contents and run `npm publish --access public`. Do not share an npm credential. If scope ownership is absent, choose an available package name under the publisher's account and update all package/docs/test references before release.
 
 ## Outstanding product boundaries
 No claim of automatic future-push monitoring, GitHub OAuth, per-commit ground-truth model routing, full hybrid on Render, or complete repository coverage outside supported limits. Record real team contributions via meaningful commits and pull requests.

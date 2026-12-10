@@ -1,5 +1,5 @@
 {
-  "name": "@preflight-ci/cli",
+  "name": "preflight-ci-pb1803",
   "version": "0.6.0",
   "description": "Read-only staged Git commit intelligence and optional calibrated CI risk prediction",
   "type": "module",
@@ -20,5 +20,9 @@
     "type": "git",
     "url": "git+https://github.com/pb1803/edi5.git",
     "directory": "cli"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

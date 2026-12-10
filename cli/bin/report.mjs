@@ -20,6 +20,7 @@ export function formatReport(r,{color=false,verbose=true}={}){
  const counts={high:0,medium:0,low:0};for(const f of findings)if(Object.hasOwn(counts,f.severity))counts[f.severity]++;
  const calibrated=!!p?.probability_calibrated&&prob(p.failure_probability)&&prob(p.alert_threshold)&&p.model_mode!=='heuristic';
  const alert=calibrated?p.failure_probability>=p.alert_threshold:null;
+ const treeAlert=Object.values(r.model_decision?.alerts||{}).some(v=>v===true);
  const incomplete=!diff&&!r.coverage?.complete_supported_scope;
  const empty=r.empty||changes?.files===0||(!diff&&!changes&&r.changed_count===0);
  const noSupported=!diff&&r.changed_count===0&&!empty;
@@ -28,7 +29,7 @@ export function formatReport(r,{color=false,verbose=true}={}){
  else if(incomplete){risk='UNKNOWN';decision='INCOMPLETE - scan a smaller scope before deciding';tone='1;33'}
  else if(empty){risk='N/A';decision='NO CHANGES - stage your intended changes first';tone='1;36'}
  else if(noSupported){risk='UNKNOWN';decision='NO SUPPORTED CHANGES - inspect excluded file types manually';tone='1;33'}
- else if(alert||counts.medium||counts.low){risk='MEDIUM';decision='REVIEW - inspect evidence and run relevant tests';tone='1;33'}
+ else if(alert||treeAlert||counts.medium||counts.low){risk='MEDIUM';decision='REVIEW - inspect evidence and run relevant tests';tone='1;33'}
  else if(local||!calibrated){risk='UNKNOWN';decision='REVIEW - no calibrated ML estimate';tone='1;33'}
  else{risk='LOW';decision='NO BLOCKING EVIDENCE - run project tests';tone='1;32'}
  write('PREFLIGHT | Pre-commit review');
@@ -43,6 +44,7 @@ export function formatReport(r,{color=false,verbose=true}={}){
  section('CI FAILURE ESTIMATE');
  if(p&&prob(p.failure_probability)){const n=Math.round(24*p.failure_probability);write('  '+pct(p.failure_probability)+'  ['+'#'.repeat(n)+'-'.repeat(24-n)+']  '+clean(p.model_mode||'unknown')+(calibrated?' (calibrated)':' (uncalibrated)'));write('  Alert threshold: '+pct(p.alert_threshold)+'  |  ML alert: '+(alert===null?'Unavailable':alert?'YES':'NO'));}
  else write('  Unavailable - '+(local?'local mode does not load trained models':clean(r.prediction_reason||'no model estimate returned')));
+ if(treeAlert)write('  Structural model advisory: review recommended (see --verbose).');
  if(verbose&&p?.breakdown){const labels={codebert:'CodeBERT',tfidf_baseline:'TF-IDF',xgboost:'XGBoost',static_analysis:'Static heuristic'};write('  Component scores (raw, not probabilities or ensemble weights):');for(const [k,v] of Object.entries(p.breakdown))if(Object.hasOwn(labels,k))write('    '+labels[k]+': '+pct(v));}
  if(verbose&&r.tree_comparison?.models){write('  Structural research comparators (not primary predictor):');for(const [k,m] of Object.entries(r.tree_comparison.models)){const x=m.monotonic??m;write('    '+clean(k)+': '+pct(x.calibrated)+' | threshold '+pct(x.threshold)+' | '+(x.alert?'ALERT':'no alert'));}}
  section('FINDINGS  |  '+counts.high+' HIGH  '+counts.medium+' MEDIUM  '+counts.low+' LOW');

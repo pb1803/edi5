@@ -17,3 +17,8 @@ test('diff-only explains scope, escapes terminal control characters, preserves f
  const s=formatReport({mode:'diff-only',prediction:{...r.prediction,errors:[{file:'bad\x1b[31m.py',line:null,rule:'secret',severity:'high',message:'Redacted'}]}});
  assert(!s.includes('\x1b'));assert.match(s,/file-level/);assert.match(s,/whole-file syntax/);
 });
+
+test('dual-model advisory agrees with server review even below primary threshold',()=>{
+ const out=formatReport({...r,model_decision:{alerts:{random_forest:false,xgboost:true}}},{verbose:false});
+ assert.match(out,/RISK: MEDIUM/);assert.match(out,/Structural model advisory/);
+});

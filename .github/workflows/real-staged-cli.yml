@@ -20,7 +20,7 @@ jobs:
           cd cli
           npm test
           npm pack --pack-destination "$RUNNER_TEMP"
-          npm install -g "$RUNNER_TEMP"/preflight-ci-cli-*.tgz
+          npm install -g "$RUNNER_TEMP"/preflight-ci-pb1803-*.tgz
           preflight --version
       - name: Replay an actual failed PR as staged changes, without executing repository code
         run: |

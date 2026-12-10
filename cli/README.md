@@ -1,6 +1,6 @@
 # Preflight CLI 0.6.0
 
-Node.js >=18 and Git. Install a tested tarball: `npm pack` then `npm install -g ./preflight-ci-cli-0.6.0.tgz` from this directory. Registry release requires an authorized npm publisher.
+Node.js >=18 and Git. Install a tested tarball: `npm pack` then `npm install -g ./preflight-ci-pb1803-0.6.0.tgz` from this directory. Planned registry package: preflight-ci-pb1803. Registry release requires an authorized npm publisher. After publication, use npm install -g preflight-ci-pb1803.
 
 In your own Git repository:
 
