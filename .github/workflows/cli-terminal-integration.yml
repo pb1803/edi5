@@ -1,0 +1,61 @@
+name: CLI terminal report on actual staged repository changes
+on:
+  push:
+    branches: [repo-intelligence]
+    paths: ['.github/workflows/cli-terminal-integration.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Package and test CLI
+        run: |
+          cd cli
+          npm test
+          npm pack --pack-destination "$RUNNER_TEMP"
+          npm install -g "$RUNNER_TEMP"/preflight-ci-cli-*.tgz
+      - name: Stage a deliberate syntax regression in a real public project
+        run: |
+          set -eu
+          git clone --depth 1 https://github.com/python-trio/outcome.git "$RUNNER_TEMP/outcome"
+          cd "$RUNNER_TEMP/outcome"
+          git rev-parse HEAD
+          test ! -e preflight_review_probe.py
+          printf 'def review_probe()\n    return 1\n' > preflight_review_probe.py
+          git add preflight_review_probe.py
+          git diff --cached --stat
+          set +e
+          preflight scan --api https://preflight-repository-intelligence.onrender.com --send-source --fail-on-high > "$RUNNER_TEMP/high.txt"
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/high.txt"
+          test "$status" = 1
+          grep -F 'RISK: HIGH' "$RUNNER_TEMP/high.txt"
+          grep -F 'preflight_review_probe.py:1' "$RUNNER_TEMP/high.txt"
+          grep -F 'python-syntax' "$RUNNER_TEMP/high.txt"
+          printf 'def review_probe():\n    return 1\n' > preflight_review_probe.py
+          git add preflight_review_probe.py
+          preflight scan --api https://preflight-repository-intelligence.onrender.com --send-source --json > "$RUNNER_TEMP/corrected.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ['RUNNER_TEMP'])/'corrected.json').read_text())
+          assert r['changes']['files']==1 and r['changes']['added']==2
+          assert r['coverage']['complete_supported_scope']
+          assert not any(f['file']=='preflight_review_probe.py' and f['rule']=='python-syntax' for f in r['introduced'])
+          assert r['prediction']['probability_calibrated']
+          print('Corrected source: syntax finding cleared; calibrated prediction:',r['prediction']['failure_probability'])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli-terminal-report
+          path: |
+            ${{ runner.temp }}/high.txt
+            ${{ runner.temp }}/corrected.json
