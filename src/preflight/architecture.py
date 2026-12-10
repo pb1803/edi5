@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 from pathlib import PurePosixPath
 import ast,re,json
 from .repository import inspect
+from .architecture_system import system_architecture
 
 FRAMEWORKS={'fastapi':'FastAPI','flask':'Flask','django':'Django','selenium':'Selenium',
 'bs4':'BeautifulSoup','torch':'PyTorch','transformers':'Transformers','langchain':'LangChain',
@@ -49,4 +50,5 @@ def architecture(snap):
         'group_edges':[{'dependency':a,'consumer':b,'count':n} for (a,b),n in sorted(group_edges.items())],
         'technologies':technologies,'entrypoints':entry[:40],'routes':routes[:80],
         'complete':snap.complete,'indexed':len(files),'eligible':snap.eligible,'skipped':snap.skipped,
-        'scope':'Observed imports, manifests and route-like decorators, not a runtime call graph. Unsupported files and dynamic dependencies are not represented.'}
+        'scope':'Observed imports, manifests and route-like decorators, not a runtime call graph. Unsupported files and dynamic dependencies are not represented.',
+        'system':system_architecture(snap,graph)}
