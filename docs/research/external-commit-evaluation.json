@@ -1,0 +1,1214 @@
+{
+  "protocol": "Frozen production models; natural closed PR sample; exact-head outcomes; no training or threshold adjustment. Snapshot metrics computed only on complete supported-file scans. CI outcomes are not necessarily code-caused.",
+  "overall": {
+    "ml": {
+      "n": 116,
+      "failures": 12,
+      "confusion_matrix": [
+        [
+          99,
+          5
+        ],
+        [
+          11,
+          1
+        ]
+      ],
+      "accuracy": 0.8620689655172413,
+      "precision": 0.16666666666666666,
+      "recall": 0.08333333333333333,
+      "f1": 0.1111111111111111,
+      "false_positive_rate": 0.04807692307692308,
+      "roc_auc": 0.5244391025641025,
+      "average_precision": 0.1897637383861458
+    },
+    "random_forest": {
+      "n": 116,
+      "failures": 12,
+      "confusion_matrix": [
+        [
+          96,
+          8
+        ],
+        [
+          10,
+          2
+        ]
+      ],
+      "accuracy": 0.8448275862068966,
+      "precision": 0.2,
+      "recall": 0.16666666666666666,
+      "f1": 0.18181818181818182,
+      "false_positive_rate": 0.07692307692307693,
+      "roc_auc": 0.6810897435897436,
+      "average_precision": 0.2266593148019891
+    },
+    "xgboost": {
+      "n": 116,
+      "failures": 12,
+      "confusion_matrix": [
+        [
+          99,
+          5
+        ],
+        [
+          9,
+          3
+        ]
+      ],
+      "accuracy": 0.8793103448275862,
+      "precision": 0.375,
+      "recall": 0.25,
+      "f1": 0.3,
+      "false_positive_rate": 0.04807692307692308,
+      "roc_auc": 0.578125,
+      "average_precision": 0.23939554956689119
+    },
+    "diff_static": {
+      "n": 116,
+      "failures": 12,
+      "confusion_matrix": [
+        [
+          104,
+          0
+        ],
+        [
+          12,
+          0
+        ]
+      ],
+      "accuracy": 0.896551724137931,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "false_positive_rate": 0
+    },
+    "complete_snapshot_static": {
+      "n": 91,
+      "failures": 12,
+      "confusion_matrix": [
+        [
+          79,
+          0
+        ],
+        [
+          12,
+          0
+        ]
+      ],
+      "accuracy": 0.8681318681318682,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "false_positive_rate": 0
+    },
+    "complete_snapshot_ml": {
+      "n": 91,
+      "failures": 12,
+      "confusion_matrix": [
+        [
+          75,
+          4
+        ],
+        [
+          11,
+          1
+        ]
+      ],
+      "accuracy": 0.8351648351648352,
+      "precision": 0.2,
+      "recall": 0.08333333333333333,
+      "f1": 0.11764705882352941,
+      "false_positive_rate": 0.05063291139240506,
+      "roc_auc": 0.544831223628692,
+      "average_precision": 0.22072774410078305
+    },
+    "complete_snapshot_combined": {
+      "n": 91,
+      "failures": 12,
+      "confusion_matrix": [
+        [
+          75,
+          4
+        ],
+        [
+          11,
+          1
+        ]
+      ],
+      "accuracy": 0.8351648351648352,
+      "precision": 0.2,
+      "recall": 0.08333333333333333,
+      "f1": 0.11764705882352941,
+      "false_positive_rate": 0.05063291139240506
+    }
+  },
+  "skips": {
+    "empty_clean_diff": 14
+  },
+  "repositories": {
+    "python-jsonschema/check-jsonschema": {
+      "all": {
+        "n": 24,
+        "failures": 7,
+        "confusion_matrix": [
+          [
+            17,
+            0
+          ],
+          [
+            7,
+            0
+          ]
+        ],
+        "accuracy": 0.7083333333333334,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0,
+        "roc_auc": 0.6974789915966386,
+        "average_precision": 0.40688081759510325
+      },
+      "random_forest": {
+        "n": 24,
+        "failures": 7,
+        "confusion_matrix": [
+          [
+            13,
+            4
+          ],
+          [
+            5,
+            2
+          ]
+        ],
+        "accuracy": 0.625,
+        "precision": 0.3333333333333333,
+        "recall": 0.2857142857142857,
+        "f1": 0.3076923076923077,
+        "false_positive_rate": 0.23529411764705882,
+        "roc_auc": 0.6974789915966386,
+        "average_precision": 0.537804865535958
+      },
+      "xgboost": {
+        "n": 24,
+        "failures": 7,
+        "confusion_matrix": [
+          [
+            15,
+            2
+          ],
+          [
+            4,
+            3
+          ]
+        ],
+        "accuracy": 0.75,
+        "precision": 0.6,
+        "recall": 0.42857142857142855,
+        "f1": 0.5,
+        "false_positive_rate": 0.11764705882352941,
+        "roc_auc": 0.6890756302521008,
+        "average_precision": 0.4982873851294904
+      },
+      "diff_static": {
+        "n": 24,
+        "failures": 7,
+        "confusion_matrix": [
+          [
+            17,
+            0
+          ],
+          [
+            7,
+            0
+          ]
+        ],
+        "accuracy": 0.7083333333333334,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0
+      },
+      "complete_snapshot": {
+        "static": {
+          "n": 24,
+          "failures": 7,
+          "confusion_matrix": [
+            [
+              17,
+              0
+            ],
+            [
+              7,
+              0
+            ]
+          ],
+          "accuracy": 0.7083333333333334,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "false_positive_rate": 0
+        },
+        "ml": {
+          "n": 24,
+          "failures": 7,
+          "confusion_matrix": [
+            [
+              17,
+              0
+            ],
+            [
+              7,
+              0
+            ]
+          ],
+          "accuracy": 0.7083333333333334,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "false_positive_rate": 0,
+          "roc_auc": 0.6974789915966386,
+          "average_precision": 0.40688081759510325
+        },
+        "combined": {
+          "n": 24,
+          "failures": 7,
+          "confusion_matrix": [
+            [
+              17,
+              0
+            ],
+            [
+              7,
+              0
+            ]
+          ],
+          "accuracy": 0.7083333333333334,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "false_positive_rate": 0
+        }
+      },
+      "snapshot_failures_or_partial": 0
+    },
+    "pytest-dev/execnet": {
+      "all": {
+        "n": 13,
+        "failures": 2,
+        "confusion_matrix": [
+          [
+            10,
+            1
+          ],
+          [
+            2,
+            0
+          ]
+        ],
+        "accuracy": 0.7692307692307693,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0.09090909090909091,
+        "roc_auc": 0.29545454545454547,
+        "average_precision": 0.16025641025641024
+      },
+      "random_forest": {
+        "n": 13,
+        "failures": 2,
+        "confusion_matrix": [
+          [
+            11,
+            0
+          ],
+          [
+            2,
+            0
+          ]
+        ],
+        "accuracy": 0.8461538461538461,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0,
+        "roc_auc": 0.34090909090909094,
+        "average_precision": 0.16233766233766234
+      },
+      "xgboost": {
+        "n": 13,
+        "failures": 2,
+        "confusion_matrix": [
+          [
+            9,
+            2
+          ],
+          [
+            2,
+            0
+          ]
+        ],
+        "accuracy": 0.6923076923076923,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0.18181818181818182,
+        "roc_auc": 0.34090909090909094,
+        "average_precision": 0.16666666666666666
+      },
+      "diff_static": {
+        "n": 13,
+        "failures": 2,
+        "confusion_matrix": [
+          [
+            11,
+            0
+          ],
+          [
+            2,
+            0
+          ]
+        ],
+        "accuracy": 0.8461538461538461,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0
+      },
+      "complete_snapshot": {
+        "static": {
+          "n": 13,
+          "failures": 2,
+          "confusion_matrix": [
+            [
+              11,
+              0
+            ],
+            [
+              2,
+              0
+            ]
+          ],
+          "accuracy": 0.8461538461538461,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "false_positive_rate": 0
+        },
+        "ml": {
+          "n": 13,
+          "failures": 2,
+          "confusion_matrix": [
+            [
+              10,
+              1
+            ],
+            [
+              2,
+              0
+            ]
+          ],
+          "accuracy": 0.7692307692307693,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "false_positive_rate": 0.09090909090909091,
+          "roc_auc": 0.29545454545454547,
+          "average_precision": 0.16025641025641024
+        },
+        "combined": {
+          "n": 13,
+          "failures": 2,
+          "confusion_matrix": [
+            [
+              10,
+              1
+            ],
+            [
+              2,
+              0
+            ]
+          ],
+          "accuracy": 0.7692307692307693,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "false_positive_rate": 0.09090909090909091
+        }
+      },
+      "snapshot_failures_or_partial": 0
+    },
+    "pypa/installer": {
+      "all": {
+        "n": 25,
+        "failures": 0,
+        "confusion_matrix": [
+          [
+            22,
+            3
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "accuracy": 0.88,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0.12
+      },
+      "random_forest": {
+        "n": 25,
+        "failures": 0,
+        "confusion_matrix": [
+          [
+            24,
+            1
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "accuracy": 0.96,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0.04
+      },
+      "xgboost": {
+        "n": 25,
+        "failures": 0,
+        "confusion_matrix": [
+          [
+            24,
+            1
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "accuracy": 0.96,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0.04
+      },
+      "diff_static": {
+        "n": 25,
+        "failures": 0,
+        "confusion_matrix": [
+          [
+            25,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "accuracy": 1,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0
+      },
+      "complete_snapshot": {
+        "static": {
+          "n": 25,
+          "failures": 0,
+          "confusion_matrix": [
+            [
+              25,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "accuracy": 1,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "false_positive_rate": 0
+        },
+        "ml": {
+          "n": 25,
+          "failures": 0,
+          "confusion_matrix": [
+            [
+              22,
+              3
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "accuracy": 0.88,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "false_positive_rate": 0.12
+        },
+        "combined": {
+          "n": 25,
+          "failures": 0,
+          "confusion_matrix": [
+            [
+              22,
+              3
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "accuracy": 0.88,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "false_positive_rate": 0.12
+        }
+      },
+      "snapshot_failures_or_partial": 0
+    },
+    "pallets/jinja": {
+      "all": {
+        "n": 25,
+        "failures": 3,
+        "confusion_matrix": [
+          [
+            22,
+            0
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "accuracy": 0.92,
+        "precision": 1,
+        "recall": 0.3333333333333333,
+        "f1": 0.5,
+        "false_positive_rate": 0,
+        "roc_auc": 0.6666666666666666,
+        "average_precision": 0.5121212121212121
+      },
+      "random_forest": {
+        "n": 25,
+        "failures": 3,
+        "confusion_matrix": [
+          [
+            22,
+            0
+          ],
+          [
+            3,
+            0
+          ]
+        ],
+        "accuracy": 0.88,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0,
+        "roc_auc": 0.6969696969696969,
+        "average_precision": 0.3833333333333333
+      },
+      "xgboost": {
+        "n": 25,
+        "failures": 3,
+        "confusion_matrix": [
+          [
+            22,
+            0
+          ],
+          [
+            3,
+            0
+          ]
+        ],
+        "accuracy": 0.88,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0,
+        "roc_auc": 0.28787878787878785,
+        "average_precision": 0.11203703703703703
+      },
+      "diff_static": {
+        "n": 25,
+        "failures": 3,
+        "confusion_matrix": [
+          [
+            22,
+            0
+          ],
+          [
+            3,
+            0
+          ]
+        ],
+        "accuracy": 0.88,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0
+      },
+      "complete_snapshot": {
+        "static": {
+          "n": 25,
+          "failures": 3,
+          "confusion_matrix": [
+            [
+              22,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ],
+          "accuracy": 0.88,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "false_positive_rate": 0
+        },
+        "ml": {
+          "n": 25,
+          "failures": 3,
+          "confusion_matrix": [
+            [
+              22,
+              0
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "accuracy": 0.92,
+          "precision": 1,
+          "recall": 0.3333333333333333,
+          "f1": 0.5,
+          "false_positive_rate": 0,
+          "roc_auc": 0.6666666666666666,
+          "average_precision": 0.5121212121212121
+        },
+        "combined": {
+          "n": 25,
+          "failures": 3,
+          "confusion_matrix": [
+            [
+              22,
+              0
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "accuracy": 0.92,
+          "precision": 1,
+          "recall": 0.3333333333333333,
+          "f1": 0.5,
+          "false_positive_rate": 0
+        }
+      },
+      "snapshot_failures_or_partial": 0
+    },
+    "sindresorhus/p-limit": {
+      "all": {
+        "n": 4,
+        "failures": 0,
+        "confusion_matrix": [
+          [
+            4,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "accuracy": 1,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0
+      },
+      "random_forest": {
+        "n": 4,
+        "failures": 0,
+        "confusion_matrix": [
+          [
+            4,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "accuracy": 1,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0
+      },
+      "xgboost": {
+        "n": 4,
+        "failures": 0,
+        "confusion_matrix": [
+          [
+            4,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "accuracy": 1,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0
+      },
+      "diff_static": {
+        "n": 4,
+        "failures": 0,
+        "confusion_matrix": [
+          [
+            4,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "accuracy": 1,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0
+      },
+      "complete_snapshot": {
+        "static": {
+          "n": 4,
+          "failures": 0,
+          "confusion_matrix": [
+            [
+              4,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "accuracy": 1,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "false_positive_rate": 0
+        },
+        "ml": {
+          "n": 4,
+          "failures": 0,
+          "confusion_matrix": [
+            [
+              4,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "accuracy": 1,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "false_positive_rate": 0
+        },
+        "combined": {
+          "n": 4,
+          "failures": 0,
+          "confusion_matrix": [
+            [
+              4,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "accuracy": 1,
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "false_positive_rate": 0
+        }
+      },
+      "snapshot_failures_or_partial": 0
+    },
+    "aio-libs/yarl": {
+      "all": {
+        "n": 25,
+        "failures": 0,
+        "confusion_matrix": [
+          [
+            24,
+            1
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "accuracy": 0.96,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0.04
+      },
+      "random_forest": {
+        "n": 25,
+        "failures": 0,
+        "confusion_matrix": [
+          [
+            22,
+            3
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "accuracy": 0.88,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0.12
+      },
+      "xgboost": {
+        "n": 25,
+        "failures": 0,
+        "confusion_matrix": [
+          [
+            25,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "accuracy": 1,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0
+      },
+      "diff_static": {
+        "n": 25,
+        "failures": 0,
+        "confusion_matrix": [
+          [
+            25,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "accuracy": 1,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "false_positive_rate": 0
+      },
+      "complete_snapshot": {
+        "static": {
+          "n": 0
+        },
+        "ml": {
+          "n": 0
+        },
+        "combined": {
+          "n": 0
+        }
+      },
+      "snapshot_failures_or_partial": 25
+    }
+  },
+  "examples": [
+    {
+      "repo": "python-jsonschema/check-jsonschema",
+      "pr": 755,
+      "head_sha": "b8889cd670a87c57639c74b43bba40c2ad53e8de",
+      "base_sha": "cc58cc71ac25660d490191b3ccec9d8d8422468e",
+      "label": 1,
+      "label_source": "workflow-runs",
+      "checks": [
+        {
+          "name": "build",
+          "conclusion": "failure",
+          "id": 45593511857
+        }
+      ],
+      "model": "tfidf",
+      "probability": 0.05832,
+      "threshold": 0.11002778481391881,
+      "ml_alert": false,
+      "diff_high": false,
+      "comparators": {
+        "random_forest": {
+          "raw": 0.503646115971276,
+          "score": 0.13572291750100066,
+          "alert": false
+        },
+        "xgboost": {
+          "raw": 0.0972035676240921,
+          "score": 0.07454200905713004,
+          "alert": false
+        }
+      },
+      "snapshot_complete": true,
+      "coverage": {
+        "base": {
+          "indexed": 157,
+          "eligible": 157,
+          "skipped": {}
+        },
+        "head": {
+          "indexed": 157,
+          "eligible": 157,
+          "skipped": {}
+        },
+        "complete_supported_scope": true
+      },
+      "changed": 2,
+      "impacted": 8,
+      "rules": {},
+      "static_alert": false,
+      "elapsed_ms": 988.4
+    },
+    {
+      "repo": "python-jsonschema/check-jsonschema",
+      "pr": 754,
+      "head_sha": "291e08a273fb2f2be6575bb9c3b16140b894b0d8",
+      "base_sha": "cc58cc71ac25660d490191b3ccec9d8d8422468e",
+      "label": 1,
+      "label_source": "workflow-runs",
+      "checks": [
+        {
+          "name": "build",
+          "conclusion": "failure",
+          "id": 45571808223
+        }
+      ],
+      "model": "tfidf",
+      "probability": 0.05262,
+      "threshold": 0.11002778481391881,
+      "ml_alert": false,
+      "diff_high": false,
+      "comparators": {
+        "random_forest": {
+          "raw": 0.4737895192050355,
+          "score": 0.13570889781872847,
+          "alert": false
+        },
+        "xgboost": {
+          "raw": 0.5457966327667236,
+          "score": 0.18263925801183664,
+          "alert": false
+        }
+      },
+      "snapshot_complete": true,
+      "coverage": {
+        "base": {
+          "indexed": 157,
+          "eligible": 157,
+          "skipped": {}
+        },
+        "head": {
+          "indexed": 157,
+          "eligible": 157,
+          "skipped": {}
+        },
+        "complete_supported_scope": true
+      },
+      "changed": 2,
+      "impacted": 7,
+      "rules": {},
+      "static_alert": false,
+      "elapsed_ms": 958.7
+    },
+    {
+      "repo": "python-jsonschema/check-jsonschema",
+      "pr": 753,
+      "head_sha": "297c72d417bd136275df3a3d38e12771c5ba701e",
+      "base_sha": "e8235f491a4d54d7a2b10a7d12afb05295a01ad0",
+      "label": 1,
+      "label_source": "workflow-runs",
+      "checks": [
+        {
+          "name": "build",
+          "conclusion": "failure",
+          "id": 45028402177
+        }
+      ],
+      "model": "tfidf",
+      "probability": 0.0523,
+      "threshold": 0.11002778481391881,
+      "ml_alert": false,
+      "diff_high": false,
+      "comparators": {
+        "random_forest": {
+          "raw": 0.4749252563733141,
+          "score": 0.1357094320765393,
+          "alert": false
+        },
+        "xgboost": {
+          "raw": 0.44310879707336426,
+          "score": 0.15803290459955358,
+          "alert": false
+        }
+      },
+      "snapshot_complete": true,
+      "coverage": {
+        "base": {
+          "indexed": 157,
+          "eligible": 157,
+          "skipped": {}
+        },
+        "head": {
+          "indexed": 157,
+          "eligible": 157,
+          "skipped": {}
+        },
+        "complete_supported_scope": true
+      },
+      "changed": 2,
+      "impacted": 7,
+      "rules": {},
+      "static_alert": false,
+      "elapsed_ms": 984.1
+    },
+    {
+      "repo": "python-jsonschema/check-jsonschema",
+      "pr": 748,
+      "head_sha": "2ca00d6bc93816807db99e5fa3a3bb6b7db89780",
+      "base_sha": "a76b92851fc9eede9f9bc4073eb55202f34eb0df",
+      "label": 1,
+      "label_source": "workflow-runs",
+      "checks": [
+        {
+          "name": "build",
+          "conclusion": "failure",
+          "id": 41717847764
+        }
+      ],
+      "model": "tfidf",
+      "probability": 0.06348,
+      "threshold": 0.11002778481391881,
+      "ml_alert": false,
+      "diff_high": false,
+      "comparators": {
+        "random_forest": {
+          "raw": 0.43898775463451206,
+          "score": 0.1356924387113813,
+          "alert": false
+        },
+        "xgboost": {
+          "raw": 0.17749658226966858,
+          "score": 0.09754166848993087,
+          "alert": false
+        }
+      },
+      "snapshot_complete": true,
+      "coverage": {
+        "base": {
+          "indexed": 157,
+          "eligible": 157,
+          "skipped": {}
+        },
+        "head": {
+          "indexed": 158,
+          "eligible": 158,
+          "skipped": {}
+        },
+        "complete_supported_scope": true
+      },
+      "changed": 2,
+      "impacted": 30,
+      "rules": {},
+      "static_alert": false,
+      "elapsed_ms": 963.2
+    },
+    {
+      "repo": "python-jsonschema/check-jsonschema",
+      "pr": 736,
+      "head_sha": "8f3a6e96931d6bf624c33d2bff222e5bd8b26f2d",
+      "base_sha": "5bccf326035d4d7a1598a566c3c9dff1ec5933e5",
+      "label": 1,
+      "label_source": "workflow-runs",
+      "checks": [
+        {
+          "name": "build",
+          "conclusion": "failure",
+          "id": 39520444641
+        }
+      ],
+      "model": "tfidf",
+      "probability": 0.06603,
+      "threshold": 0.11002778481391881,
+      "ml_alert": false,
+      "diff_high": false,
+      "comparators": {
+        "random_forest": {
+          "raw": 0.569260279598737,
+          "score": 0.13575391747931229,
+          "alert": true
+        },
+        "xgboost": {
+          "raw": 0.6869238018989563,
+          "score": 0.2237560456325856,
+          "alert": true
+        }
+      },
+      "snapshot_complete": true,
+      "coverage": {
+        "base": {
+          "indexed": 156,
+          "eligible": 156,
+          "skipped": {}
+        },
+        "head": {
+          "indexed": 158,
+          "eligible": 158,
+          "skipped": {}
+        },
+        "complete_supported_scope": true
+      },
+      "changed": 5,
+      "impacted": 11,
+      "rules": {},
+      "static_alert": false,
+      "elapsed_ms": 988.1
+    }
+  ],
+  "source_run": "https://github.com/pb1803/edi5/actions/runs/47549220296",
+  "evidence_scope": "Aggregate and five failed examples reproduced from completed aggregate job log; CPU TF-IDF and structural tree comparators only. Not full hybrid. Two attempted repositories had no accepted scored records."
+}
