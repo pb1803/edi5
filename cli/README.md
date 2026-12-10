@@ -30,3 +30,7 @@ preflight scan --api https://preflight-repository-intelligence.onrender.com --se
 ```
 
 Use only non-confidential source with the public service. Local-only scanning remains the default. For private source, run the backend locally. `--fail-on-high` is an explicit static finding gate, not a guarantee that CI will succeed.
+
+## Reading the report
+
+The terminal report shows the actual Git file and line counts, indexed supported-file coverage, calibrated CI failure estimate and threshold, numbered new findings (file, line where available, rule, reason, fix), and potential downstream impacts. ANSI colors are only used on interactive terminals; set NO_COLOR to disable. JSON output preserves the machine-readable report and adds a changes object. Offline mode cannot estimate CI failure probability. HIGH means a high-severity static finding, MEDIUM means review evidence, LOW means no blocking evidence in the analyzed scope, and UNKNOWN means incomplete or unavailable evidence. Diff-only does not compile full source files. The explicit --fail-on-high gate remains static-only and is not an ML guarantee.
