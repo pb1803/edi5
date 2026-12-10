@@ -8,6 +8,9 @@ COPY requirements*.txt ./
 ARG WITH_CODEBERT=0
 RUN pip install --no-cache-dir -r requirements.txt && if [ "$WITH_CODEBERT" = 1 ]; then pip install --no-cache-dir -r requirements-model.txt --extra-index-url https://download.pytorch.org/whl/cpu; fi
 COPY src ./src
+# Build-time release gate: verify architecture extraction before replacing live service.
+COPY tests/test_system_architecture.py /tmp/test_system_architecture.py
+RUN PYTHONPATH=/app python -m pytest -q /tmp/test_system_architecture.py && rm -f /tmp/test_system_architecture.py
 COPY api ./api
 COPY docs ./docs
 COPY demo-models ./demo-models
