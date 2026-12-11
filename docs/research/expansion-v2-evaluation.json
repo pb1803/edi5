@@ -1,0 +1,1231 @@
+{
+  "status": "completed research experiment; not promoted",
+  "source_run": "48726058881",
+  "plan": {
+    "protocol": "Predeclared public repository expansion v2; natural recent closed PR sample; exact-head completed CI labels. Fixed fresh holdout, never used for model or threshold selection.",
+    "prior_domain_run": 48723748820,
+    "prior_context_run": 47520296959,
+    "limit_per_repo": 100,
+    "scan_limit": 250,
+    "development_fpr_budget": 0.2,
+    "sources": [
+      {
+        "repo": "scikit-learn/scikit-learn",
+        "slug": "sklearn",
+        "domain": "ai",
+        "split": "development"
+      },
+      {
+        "repo": "pytorch/vision",
+        "slug": "vision",
+        "domain": "ai",
+        "split": "development"
+      },
+      {
+        "repo": "huggingface/accelerate",
+        "slug": "accelerate",
+        "domain": "ai",
+        "split": "development"
+      },
+      {
+        "repo": "huggingface/diffusers",
+        "slug": "diffusers",
+        "domain": "ai",
+        "split": "development"
+      },
+      {
+        "repo": "fastify/fastify",
+        "slug": "fastify",
+        "domain": "web",
+        "split": "development"
+      },
+      {
+        "repo": "expressjs/express",
+        "slug": "express",
+        "domain": "web",
+        "split": "development"
+      },
+      {
+        "repo": "prettier/prettier",
+        "slug": "prettier",
+        "domain": "web",
+        "split": "development"
+      },
+      {
+        "repo": "eslint/eslint",
+        "slug": "eslint",
+        "domain": "web",
+        "split": "development"
+      },
+      {
+        "repo": "OpenZeppelin/openzeppelin-upgrades",
+        "slug": "oz-upgrades",
+        "domain": "web3",
+        "split": "development"
+      },
+      {
+        "repo": "NomicFoundation/hardhat",
+        "slug": "hardhat",
+        "domain": "web3",
+        "split": "development"
+      },
+      {
+        "repo": "Uniswap/v3-core",
+        "slug": "uniswap",
+        "domain": "web3",
+        "split": "development"
+      },
+      {
+        "repo": "solana-labs/solana-web3.js",
+        "slug": "solana",
+        "domain": "web3",
+        "split": "development"
+      },
+      {
+        "repo": "keras-team/keras",
+        "slug": "keras",
+        "domain": "ai",
+        "split": "holdout"
+      },
+      {
+        "repo": "ray-project/ray",
+        "slug": "ray",
+        "domain": "ai",
+        "split": "holdout"
+      },
+      {
+        "repo": "nestjs/nest",
+        "slug": "nest",
+        "domain": "web",
+        "split": "holdout"
+      },
+      {
+        "repo": "vitest-dev/vitest",
+        "slug": "vitest",
+        "domain": "web",
+        "split": "holdout"
+      },
+      {
+        "repo": "bitcoinjs/bitcoinjs-lib",
+        "slug": "bitcoinjs",
+        "domain": "web3",
+        "split": "holdout"
+      },
+      {
+        "repo": "ChainSafe/lodestar",
+        "slug": "lodestar",
+        "domain": "web3",
+        "split": "holdout"
+      }
+    ],
+    "resume_protocol": {
+      "source_run": 48725113540,
+      "target_per_repository": 60,
+      "holdout_first": true,
+      "max_rate_limit_wait_seconds": 6600,
+      "notes": "Initial partial run retained 265 numeric rows. Resume preserves split; target is bounded, not guaranteed. Original workflow manual-only."
+    }
+  },
+  "counts": {
+    "prior": {
+      "n": 593,
+      "failures": 120,
+      "repositories": [
+        "jaraco/zipp",
+        "langchain-ai/langsmith-sdk",
+        "openai/openai-agents-python",
+        "pallets/flask",
+        "pallets/itsdangerous",
+        "pallets/markupsafe",
+        "pallets/werkzeug",
+        "pypa/hatch",
+        "pypa/pip-audit",
+        "pypa/pyproject-hooks",
+        "pypa/twine",
+        "pytest-dev/iniconfig",
+        "pytest-dev/pluggy",
+        "python-jsonschema/referencing",
+        "python-trio/sniffio",
+        "sindresorhus/ky",
+        "tox-dev/pyproject-api",
+        "wevm/viem",
+        "wevm/wagmi"
+      ]
+    },
+    "added": {
+      "n": 455,
+      "failures": 131,
+      "repositories": [
+        "NomicFoundation/hardhat",
+        "Uniswap/v3-core",
+        "eslint/eslint",
+        "expressjs/express",
+        "fastify/fastify",
+        "huggingface/accelerate",
+        "huggingface/diffusers",
+        "prettier/prettier",
+        "pytorch/vision",
+        "scikit-learn/scikit-learn"
+      ]
+    },
+    "expanded": {
+      "n": 1048,
+      "failures": 251,
+      "repositories": [
+        "NomicFoundation/hardhat",
+        "Uniswap/v3-core",
+        "eslint/eslint",
+        "expressjs/express",
+        "fastify/fastify",
+        "huggingface/accelerate",
+        "huggingface/diffusers",
+        "jaraco/zipp",
+        "langchain-ai/langsmith-sdk",
+        "openai/openai-agents-python",
+        "pallets/flask",
+        "pallets/itsdangerous",
+        "pallets/markupsafe",
+        "pallets/werkzeug",
+        "prettier/prettier",
+        "pypa/hatch",
+        "pypa/pip-audit",
+        "pypa/pyproject-hooks",
+        "pypa/twine",
+        "pytest-dev/iniconfig",
+        "pytest-dev/pluggy",
+        "python-jsonschema/referencing",
+        "python-trio/sniffio",
+        "pytorch/vision",
+        "scikit-learn/scikit-learn",
+        "sindresorhus/ky",
+        "tox-dev/pyproject-api",
+        "wevm/viem",
+        "wevm/wagmi"
+      ]
+    },
+    "holdout": {
+      "n": 246,
+      "failures": 37,
+      "repositories": [
+        "ChainSafe/lodestar",
+        "bitcoinjs/bitcoinjs-lib",
+        "keras-team/keras",
+        "nestjs/nest",
+        "vitest-dev/vitest"
+      ]
+    },
+    "holdout_domains": {
+      "ai": {
+        "n": 59,
+        "failures": 3,
+        "repositories": [
+          "keras-team/keras"
+        ]
+      },
+      "web": {
+        "n": 119,
+        "failures": 20,
+        "repositories": [
+          "nestjs/nest",
+          "vitest-dev/vitest"
+        ]
+      },
+      "web3": {
+        "n": 68,
+        "failures": 14,
+        "repositories": [
+          "ChainSafe/lodestar",
+          "bitcoinjs/bitcoinjs-lib"
+        ]
+      }
+    }
+  },
+  "dataset_sha256": "5d9b585f55dcd157105dce74577983e2270d8a13f391554cd84b48f3d0a955c9",
+  "deduplication": {
+    "duplicate": 6,
+    "cross_split_digest": 0
+  },
+  "limitations": [
+    "Historical context rows lack diff hashes; repository/SHA deduplication is available for them.",
+    "CI outcomes may reflect infrastructure or flaky checks; not causal failure labels.",
+    "Development FPR budget is not a guaranteed external FPR."
+  ],
+  "models": {
+    "prior_random_forest": {
+      "calibration": {
+        "method": "platt",
+        "a": 0.5203859713902351,
+        "b": -1.6401826294592445
+      },
+      "development_average_precision": 0.31777187269068013,
+      "operating_points": {
+        "max_f1": {
+          "threshold": 0.07896227626551708,
+          "recall": 0.9305555555555556,
+          "precision": 0.3130841121495327,
+          "false_positive_rate": 0.7736842105263158,
+          "f1": 0.46853146853146854
+        },
+        "fpr_budget": {
+          "threshold": 0.17396157827534628,
+          "recall": 0.20833333333333334,
+          "precision": 0.3191489361702128,
+          "false_positive_rate": 0.16842105263157894,
+          "f1": 0.25210084033613445
+        }
+      },
+      "fold_repositories": [
+        [
+          "jaraco/zipp",
+          "pypa/hatch",
+          "pytest-dev/pluggy",
+          "wevm/viem"
+        ],
+        [
+          "pallets/itsdangerous",
+          "pallets/werkzeug",
+          "pypa/pyproject-hooks",
+          "pytest-dev/iniconfig"
+        ],
+        [
+          "pypa/pip-audit",
+          "python-jsonschema/referencing"
+        ],
+        [
+          "langchain-ai/langsmith-sdk",
+          "pypa/twine",
+          "wevm/wagmi"
+        ],
+        [
+          "openai/openai-agents-python",
+          "pallets/flask",
+          "pallets/markupsafe",
+          "python-trio/sniffio",
+          "sindresorhus/ky",
+          "tox-dev/pyproject-api"
+        ]
+      ],
+      "holdout": {
+        "max_f1": {
+          "n": 246,
+          "failures": 37,
+          "confusion_matrix": [
+            [
+              21,
+              188
+            ],
+            [
+              5,
+              32
+            ]
+          ],
+          "accuracy": 0.21544715447154472,
+          "precision": 0.14545454545454545,
+          "recall": 0.8648648648648649,
+          "f1": 0.2490272373540856,
+          "false_positive_rate": 0.8995215311004785,
+          "roc_auc": 0.4502780292253976,
+          "average_precision": 0.14836894503410147,
+          "brier": 0.13232764357278254,
+          "threshold": 0.07896227626551708,
+          "domains": {
+            "ai": {
+              "n": 59,
+              "failures": 3,
+              "confusion_matrix": [
+                [
+                  9,
+                  47
+                ],
+                [
+                  1,
+                  2
+                ]
+              ],
+              "accuracy": 0.1864406779661017,
+              "precision": 0.04081632653061224,
+              "recall": 0.6666666666666666,
+              "f1": 0.07692307692307693,
+              "false_positive_rate": 0.8392857142857143,
+              "roc_auc": 0.5446428571428571,
+              "average_precision": 0.37620650953984286
+            },
+            "web": {
+              "n": 119,
+              "failures": 20,
+              "confusion_matrix": [
+                [
+                  6,
+                  93
+                ],
+                [
+                  0,
+                  20
+                ]
+              ],
+              "accuracy": 0.2184873949579832,
+              "precision": 0.17699115044247787,
+              "recall": 1,
+              "f1": 0.3007518796992481,
+              "false_positive_rate": 0.9393939393939394,
+              "roc_auc": 0.4343434343434343,
+              "average_precision": 0.15901723528549758
+            },
+            "web3": {
+              "n": 68,
+              "failures": 14,
+              "confusion_matrix": [
+                [
+                  6,
+                  48
+                ],
+                [
+                  4,
+                  10
+                ]
+              ],
+              "accuracy": 0.23529411764705882,
+              "precision": 0.1724137931034483,
+              "recall": 0.7142857142857143,
+              "f1": 0.2777777777777778,
+              "false_positive_rate": 0.8888888888888888,
+              "roc_auc": 0.3948412698412699,
+              "average_precision": 0.1861585232872238
+            }
+          }
+        },
+        "fpr_budget": {
+          "n": 246,
+          "failures": 37,
+          "confusion_matrix": [
+            [
+              141,
+              68
+            ],
+            [
+              28,
+              9
+            ]
+          ],
+          "accuracy": 0.6097560975609756,
+          "precision": 0.11688311688311688,
+          "recall": 0.24324324324324326,
+          "f1": 0.15789473684210525,
+          "false_positive_rate": 0.3253588516746411,
+          "roc_auc": 0.4502780292253976,
+          "average_precision": 0.14836894503410147,
+          "brier": 0.13232764357278254,
+          "threshold": 0.17396157827534628,
+          "domains": {
+            "ai": {
+              "n": 59,
+              "failures": 3,
+              "confusion_matrix": [
+                [
+                  41,
+                  15
+                ],
+                [
+                  2,
+                  1
+                ]
+              ],
+              "accuracy": 0.711864406779661,
+              "precision": 0.0625,
+              "recall": 0.3333333333333333,
+              "f1": 0.10526315789473684,
+              "false_positive_rate": 0.26785714285714285,
+              "roc_auc": 0.5446428571428571,
+              "average_precision": 0.37620650953984286
+            },
+            "web": {
+              "n": 119,
+              "failures": 20,
+              "confusion_matrix": [
+                [
+                  57,
+                  42
+                ],
+                [
+                  14,
+                  6
+                ]
+              ],
+              "accuracy": 0.5294117647058824,
+              "precision": 0.125,
+              "recall": 0.3,
+              "f1": 0.17647058823529413,
+              "false_positive_rate": 0.42424242424242425,
+              "roc_auc": 0.4343434343434343,
+              "average_precision": 0.15901723528549758
+            },
+            "web3": {
+              "n": 68,
+              "failures": 14,
+              "confusion_matrix": [
+                [
+                  43,
+                  11
+                ],
+                [
+                  12,
+                  2
+                ]
+              ],
+              "accuracy": 0.6617647058823529,
+              "precision": 0.15384615384615385,
+              "recall": 0.14285714285714285,
+              "f1": 0.14814814814814814,
+              "false_positive_rate": 0.2037037037037037,
+              "roc_auc": 0.3948412698412699,
+              "average_precision": 0.1861585232872238
+            }
+          }
+        }
+      },
+      "artifact_sha256": "e7ec79e81cc7a8d01210bfa4bf4f86fff06aa9e07a711cf5fc6938a1cc7af52c"
+    },
+    "prior_xgboost": {
+      "calibration": {
+        "method": "platt",
+        "a": 0.2045834632118085,
+        "b": -1.6687397341499872
+      },
+      "development_average_precision": 0.30244916541732475,
+      "operating_points": {
+        "max_f1": {
+          "threshold": 0.11637310163731467,
+          "recall": 0.8055555555555556,
+          "precision": 0.3515151515151515,
+          "false_positive_rate": 0.5631578947368421,
+          "f1": 0.48945147679324896
+        },
+        "fpr_budget": {
+          "threshold": 0.17154376023331586,
+          "recall": 0.16666666666666666,
+          "precision": 0.24489795918367346,
+          "false_positive_rate": 0.19473684210526315,
+          "f1": 0.19834710743801653
+        }
+      },
+      "fold_repositories": [
+        [
+          "jaraco/zipp",
+          "pypa/hatch",
+          "pytest-dev/pluggy",
+          "wevm/viem"
+        ],
+        [
+          "pallets/itsdangerous",
+          "pallets/werkzeug",
+          "pypa/pyproject-hooks",
+          "pytest-dev/iniconfig"
+        ],
+        [
+          "pypa/pip-audit",
+          "python-jsonschema/referencing"
+        ],
+        [
+          "langchain-ai/langsmith-sdk",
+          "pypa/twine",
+          "wevm/wagmi"
+        ],
+        [
+          "openai/openai-agents-python",
+          "pallets/flask",
+          "pallets/markupsafe",
+          "python-trio/sniffio",
+          "sindresorhus/ky",
+          "tox-dev/pyproject-api"
+        ]
+      ],
+      "holdout": {
+        "max_f1": {
+          "n": 246,
+          "failures": 37,
+          "confusion_matrix": [
+            [
+              57,
+              152
+            ],
+            [
+              12,
+              25
+            ]
+          ],
+          "accuracy": 0.3333333333333333,
+          "precision": 0.14124293785310735,
+          "recall": 0.6756756756756757,
+          "f1": 0.2336448598130841,
+          "false_positive_rate": 0.7272727272727273,
+          "roc_auc": 0.42907021854390276,
+          "average_precision": 0.1400303167195074,
+          "brier": 0.13077256083488464,
+          "threshold": 0.11637310163731467,
+          "domains": {
+            "ai": {
+              "n": 59,
+              "failures": 3,
+              "confusion_matrix": [
+                [
+                  20,
+                  36
+                ],
+                [
+                  1,
+                  2
+                ]
+              ],
+              "accuracy": 0.3728813559322034,
+              "precision": 0.05263157894736842,
+              "recall": 0.6666666666666666,
+              "f1": 0.0975609756097561,
+              "false_positive_rate": 0.6428571428571429,
+              "roc_auc": 0.550595238095238,
+              "average_precision": 0.2142110762800418
+            },
+            "web": {
+              "n": 119,
+              "failures": 20,
+              "confusion_matrix": [
+                [
+                  21,
+                  78
+                ],
+                [
+                  6,
+                  14
+                ]
+              ],
+              "accuracy": 0.29411764705882354,
+              "precision": 0.15217391304347827,
+              "recall": 0.7,
+              "f1": 0.25,
+              "false_positive_rate": 0.7878787878787878,
+              "roc_auc": 0.39949494949494946,
+              "average_precision": 0.15610952410306086
+            },
+            "web3": {
+              "n": 68,
+              "failures": 14,
+              "confusion_matrix": [
+                [
+                  16,
+                  38
+                ],
+                [
+                  5,
+                  9
+                ]
+              ],
+              "accuracy": 0.36764705882352944,
+              "precision": 0.19148936170212766,
+              "recall": 0.6428571428571429,
+              "f1": 0.29508196721311475,
+              "false_positive_rate": 0.7037037037037037,
+              "roc_auc": 0.41269841269841273,
+              "average_precision": 0.18880537223851157
+            }
+          }
+        },
+        "fpr_budget": {
+          "n": 246,
+          "failures": 37,
+          "confusion_matrix": [
+            [
+              174,
+              35
+            ],
+            [
+              32,
+              5
+            ]
+          ],
+          "accuracy": 0.7276422764227642,
+          "precision": 0.125,
+          "recall": 0.13513513513513514,
+          "f1": 0.12987012987012986,
+          "false_positive_rate": 0.1674641148325359,
+          "roc_auc": 0.42907021854390276,
+          "average_precision": 0.1400303167195074,
+          "brier": 0.13077256083488464,
+          "threshold": 0.17154376023331586,
+          "domains": {
+            "ai": {
+              "n": 59,
+              "failures": 3,
+              "confusion_matrix": [
+                [
+                  53,
+                  3
+                ],
+                [
+                  2,
+                  1
+                ]
+              ],
+              "accuracy": 0.9152542372881356,
+              "precision": 0.25,
+              "recall": 0.3333333333333333,
+              "f1": 0.2857142857142857,
+              "false_positive_rate": 0.05357142857142857,
+              "roc_auc": 0.550595238095238,
+              "average_precision": 0.2142110762800418
+            },
+            "web": {
+              "n": 119,
+              "failures": 20,
+              "confusion_matrix": [
+                [
+                  73,
+                  26
+                ],
+                [
+                  17,
+                  3
+                ]
+              ],
+              "accuracy": 0.6386554621848739,
+              "precision": 0.10344827586206896,
+              "recall": 0.15,
+              "f1": 0.12244897959183673,
+              "false_positive_rate": 0.26262626262626265,
+              "roc_auc": 0.39949494949494946,
+              "average_precision": 0.15610952410306086
+            },
+            "web3": {
+              "n": 68,
+              "failures": 14,
+              "confusion_matrix": [
+                [
+                  48,
+                  6
+                ],
+                [
+                  13,
+                  1
+                ]
+              ],
+              "accuracy": 0.7205882352941176,
+              "precision": 0.14285714285714285,
+              "recall": 0.07142857142857142,
+              "f1": 0.09523809523809523,
+              "false_positive_rate": 0.1111111111111111,
+              "roc_auc": 0.41269841269841273,
+              "average_precision": 0.18880537223851157
+            }
+          }
+        }
+      },
+      "artifact_sha256": "434b704e3b155a939945ada152dd8b548424a66ce40d153f821162b831794172"
+    },
+    "expanded_random_forest": {
+      "calibration": {
+        "method": "platt",
+        "a": 0.7156304528168,
+        "b": -0.9848512598261591
+      },
+      "development_average_precision": 0.32195872792621355,
+      "operating_points": {
+        "max_f1": {
+          "threshold": 0.17654788034657518,
+          "recall": 0.8712871287128713,
+          "precision": 0.30344827586206896,
+          "false_positive_rate": 0.5855072463768116,
+          "f1": 0.45012787723785164
+        },
+        "fpr_budget": {
+          "threshold": 0.32017653910795557,
+          "recall": 0.3465346534653465,
+          "precision": 0.3465346534653465,
+          "false_positive_rate": 0.19130434782608696,
+          "f1": 0.3465346534653465
+        }
+      },
+      "fold_repositories": [
+        [
+          "fastify/fastify",
+          "langchain-ai/langsmith-sdk",
+          "pallets/werkzeug",
+          "pytorch/vision",
+          "wevm/viem"
+        ],
+        [
+          "pallets/flask",
+          "pallets/markupsafe",
+          "pypa/hatch",
+          "pytest-dev/pluggy",
+          "python-trio/sniffio",
+          "scikit-learn/scikit-learn",
+          "sindresorhus/ky"
+        ],
+        [
+          "expressjs/express",
+          "pallets/itsdangerous",
+          "pypa/twine",
+          "pytest-dev/iniconfig",
+          "python-jsonschema/referencing",
+          "tox-dev/pyproject-api"
+        ],
+        [
+          "huggingface/accelerate",
+          "nomicfoundation/hardhat",
+          "prettier/prettier",
+          "pypa/pyproject-hooks",
+          "wevm/wagmi"
+        ],
+        [
+          "eslint/eslint",
+          "huggingface/diffusers",
+          "jaraco/zipp",
+          "openai/openai-agents-python",
+          "pypa/pip-audit",
+          "uniswap/v3-core"
+        ]
+      ],
+      "holdout": {
+        "max_f1": {
+          "n": 246,
+          "failures": 37,
+          "confusion_matrix": [
+            [
+              62,
+              147
+            ],
+            [
+              8,
+              29
+            ]
+          ],
+          "accuracy": 0.3699186991869919,
+          "precision": 0.16477272727272727,
+          "recall": 0.7837837837837838,
+          "f1": 0.27230046948356806,
+          "false_positive_rate": 0.7033492822966507,
+          "roc_auc": 0.4696107590844433,
+          "average_precision": 0.15155611349033837,
+          "brier": 0.15087050050151138,
+          "threshold": 0.17654788034657518,
+          "domains": {
+            "ai": {
+              "n": 59,
+              "failures": 3,
+              "confusion_matrix": [
+                [
+                  23,
+                  33
+                ],
+                [
+                  1,
+                  2
+                ]
+              ],
+              "accuracy": 0.423728813559322,
+              "precision": 0.05714285714285714,
+              "recall": 0.6666666666666666,
+              "f1": 0.10526315789473684,
+              "false_positive_rate": 0.5892857142857143,
+              "roc_auc": 0.4910714285714285,
+              "average_precision": 0.37077673284569834
+            },
+            "web": {
+              "n": 119,
+              "failures": 20,
+              "confusion_matrix": [
+                [
+                  17,
+                  82
+                ],
+                [
+                  2,
+                  18
+                ]
+              ],
+              "accuracy": 0.29411764705882354,
+              "precision": 0.18,
+              "recall": 0.9,
+              "f1": 0.3,
+              "false_positive_rate": 0.8282828282828283,
+              "roc_auc": 0.4606060606060606,
+              "average_precision": 0.16039819744681452
+            },
+            "web3": {
+              "n": 68,
+              "failures": 14,
+              "confusion_matrix": [
+                [
+                  22,
+                  32
+                ],
+                [
+                  5,
+                  9
+                ]
+              ],
+              "accuracy": 0.45588235294117646,
+              "precision": 0.21951219512195122,
+              "recall": 0.6428571428571429,
+              "f1": 0.32727272727272727,
+              "false_positive_rate": 0.5925925925925926,
+              "roc_auc": 0.41269841269841273,
+              "average_precision": 0.18877506388707802
+            }
+          }
+        },
+        "fpr_budget": {
+          "n": 246,
+          "failures": 37,
+          "confusion_matrix": [
+            [
+              140,
+              69
+            ],
+            [
+              27,
+              10
+            ]
+          ],
+          "accuracy": 0.6097560975609756,
+          "precision": 0.12658227848101267,
+          "recall": 0.2702702702702703,
+          "f1": 0.1724137931034483,
+          "false_positive_rate": 0.33014354066985646,
+          "roc_auc": 0.4696107590844433,
+          "average_precision": 0.15155611349033837,
+          "brier": 0.15087050050151138,
+          "threshold": 0.32017653910795557,
+          "domains": {
+            "ai": {
+              "n": 59,
+              "failures": 3,
+              "confusion_matrix": [
+                [
+                  48,
+                  8
+                ],
+                [
+                  2,
+                  1
+                ]
+              ],
+              "accuracy": 0.8305084745762712,
+              "precision": 0.1111111111111111,
+              "recall": 0.3333333333333333,
+              "f1": 0.16666666666666666,
+              "false_positive_rate": 0.14285714285714285,
+              "roc_auc": 0.4910714285714285,
+              "average_precision": 0.37077673284569834
+            },
+            "web": {
+              "n": 119,
+              "failures": 20,
+              "confusion_matrix": [
+                [
+                  48,
+                  51
+                ],
+                [
+                  13,
+                  7
+                ]
+              ],
+              "accuracy": 0.46218487394957986,
+              "precision": 0.1206896551724138,
+              "recall": 0.35,
+              "f1": 0.1794871794871795,
+              "false_positive_rate": 0.5151515151515151,
+              "roc_auc": 0.4606060606060606,
+              "average_precision": 0.16039819744681452
+            },
+            "web3": {
+              "n": 68,
+              "failures": 14,
+              "confusion_matrix": [
+                [
+                  44,
+                  10
+                ],
+                [
+                  12,
+                  2
+                ]
+              ],
+              "accuracy": 0.6764705882352942,
+              "precision": 0.16666666666666666,
+              "recall": 0.14285714285714285,
+              "f1": 0.15384615384615385,
+              "false_positive_rate": 0.18518518518518517,
+              "roc_auc": 0.41269841269841273,
+              "average_precision": 0.18877506388707802
+            }
+          }
+        }
+      },
+      "artifact_sha256": "be530e13efe0f59d063c384e2b174e3fbe2dfe9cdf2f1b8fcf93f9629e8e34a9"
+    },
+    "expanded_xgboost": {
+      "calibration": {
+        "method": "platt",
+        "a": 0.5305239288251387,
+        "b": -0.971301607534654
+      },
+      "development_average_precision": 0.30287074942462194,
+      "operating_points": {
+        "max_f1": {
+          "threshold": 0.1953666516826816,
+          "recall": 0.7722772277227723,
+          "precision": 0.29213483146067415,
+          "false_positive_rate": 0.5478260869565217,
+          "f1": 0.42391304347826086
+        },
+        "fpr_budget": {
+          "threshold": 0.3208976306550471,
+          "recall": 0.297029702970297,
+          "precision": 0.3157894736842105,
+          "false_positive_rate": 0.18840579710144928,
+          "f1": 0.30612244897959184
+        }
+      },
+      "fold_repositories": [
+        [
+          "fastify/fastify",
+          "langchain-ai/langsmith-sdk",
+          "pallets/werkzeug",
+          "pytorch/vision",
+          "wevm/viem"
+        ],
+        [
+          "pallets/flask",
+          "pallets/markupsafe",
+          "pypa/hatch",
+          "pytest-dev/pluggy",
+          "python-trio/sniffio",
+          "scikit-learn/scikit-learn",
+          "sindresorhus/ky"
+        ],
+        [
+          "expressjs/express",
+          "pallets/itsdangerous",
+          "pypa/twine",
+          "pytest-dev/iniconfig",
+          "python-jsonschema/referencing",
+          "tox-dev/pyproject-api"
+        ],
+        [
+          "huggingface/accelerate",
+          "nomicfoundation/hardhat",
+          "prettier/prettier",
+          "pypa/pyproject-hooks",
+          "wevm/wagmi"
+        ],
+        [
+          "eslint/eslint",
+          "huggingface/diffusers",
+          "jaraco/zipp",
+          "openai/openai-agents-python",
+          "pypa/pip-audit",
+          "uniswap/v3-core"
+        ]
+      ],
+      "holdout": {
+        "max_f1": {
+          "n": 246,
+          "failures": 37,
+          "confusion_matrix": [
+            [
+              79,
+              130
+            ],
+            [
+              17,
+              20
+            ]
+          ],
+          "accuracy": 0.4024390243902439,
+          "precision": 0.13333333333333333,
+          "recall": 0.5405405405405406,
+          "f1": 0.21390374331550802,
+          "false_positive_rate": 0.6220095693779905,
+          "roc_auc": 0.44432949696107593,
+          "average_precision": 0.19170591877304172,
+          "brier": 0.15213052928447723,
+          "threshold": 0.1953666516826816,
+          "domains": {
+            "ai": {
+              "n": 59,
+              "failures": 3,
+              "confusion_matrix": [
+                [
+                  23,
+                  33
+                ],
+                [
+                  2,
+                  1
+                ]
+              ],
+              "accuracy": 0.4067796610169492,
+              "precision": 0.029411764705882353,
+              "recall": 0.3333333333333333,
+              "f1": 0.05405405405405406,
+              "false_positive_rate": 0.5892857142857143,
+              "roc_auc": 0.45535714285714285,
+              "average_precision": 0.20130454340980655
+            },
+            "web": {
+              "n": 119,
+              "failures": 20,
+              "confusion_matrix": [
+                [
+                  32,
+                  67
+                ],
+                [
+                  7,
+                  13
+                ]
+              ],
+              "accuracy": 0.37815126050420167,
+              "precision": 0.1625,
+              "recall": 0.65,
+              "f1": 0.26,
+              "false_positive_rate": 0.6767676767676768,
+              "roc_auc": 0.4691919191919192,
+              "average_precision": 0.2521428883596327
+            },
+            "web3": {
+              "n": 68,
+              "failures": 14,
+              "confusion_matrix": [
+                [
+                  24,
+                  30
+                ],
+                [
+                  8,
+                  6
+                ]
+              ],
+              "accuracy": 0.4411764705882353,
+              "precision": 0.16666666666666666,
+              "recall": 0.42857142857142855,
+              "f1": 0.24,
+              "false_positive_rate": 0.5555555555555556,
+              "roc_auc": 0.3829365079365079,
+              "average_precision": 0.1803948909122377
+            }
+          }
+        },
+        "fpr_budget": {
+          "n": 246,
+          "failures": 37,
+          "confusion_matrix": [
+            [
+              156,
+              53
+            ],
+            [
+              29,
+              8
+            ]
+          ],
+          "accuracy": 0.6666666666666666,
+          "precision": 0.13114754098360656,
+          "recall": 0.21621621621621623,
+          "f1": 0.16326530612244897,
+          "false_positive_rate": 0.2535885167464115,
+          "roc_auc": 0.44432949696107593,
+          "average_precision": 0.19170591877304172,
+          "brier": 0.15213052928447723,
+          "threshold": 0.3208976306550471,
+          "domains": {
+            "ai": {
+              "n": 59,
+              "failures": 3,
+              "confusion_matrix": [
+                [
+                  49,
+                  7
+                ],
+                [
+                  2,
+                  1
+                ]
+              ],
+              "accuracy": 0.847457627118644,
+              "precision": 0.125,
+              "recall": 0.3333333333333333,
+              "f1": 0.18181818181818182,
+              "false_positive_rate": 0.125,
+              "roc_auc": 0.45535714285714285,
+              "average_precision": 0.20130454340980655
+            },
+            "web": {
+              "n": 119,
+              "failures": 20,
+              "confusion_matrix": [
+                [
+                  60,
+                  39
+                ],
+                [
+                  14,
+                  6
+                ]
+              ],
+              "accuracy": 0.5546218487394958,
+              "precision": 0.13333333333333333,
+              "recall": 0.3,
+              "f1": 0.18461538461538463,
+              "false_positive_rate": 0.3939393939393939,
+              "roc_auc": 0.4691919191919192,
+              "average_precision": 0.2521428883596327
+            },
+            "web3": {
+              "n": 68,
+              "failures": 14,
+              "confusion_matrix": [
+                [
+                  47,
+                  7
+                ],
+                [
+                  13,
+                  1
+                ]
+              ],
+              "accuracy": 0.7058823529411765,
+              "precision": 0.125,
+              "recall": 0.07142857142857142,
+              "f1": 0.09090909090909091,
+              "false_positive_rate": 0.12962962962962962,
+              "roc_auc": 0.3829365079365079,
+              "average_precision": 0.1803948909122377
+            }
+          }
+        }
+      },
+      "artifact_sha256": "a979069a223f5c74e0ded563b33b23caee6fc08bf900640a07b0af4d34850a36"
+    }
+  },
+  "selected_on_development": "expanded_random_forest",
+  "always_pass": {
+    "n": 246,
+    "failures": 37,
+    "confusion_matrix": [
+      [
+        209,
+        0
+      ],
+      [
+        37,
+        0
+      ]
+    ],
+    "accuracy": 0.8495934959349594,
+    "precision": 0,
+    "recall": 0,
+    "f1": 0,
+    "false_positive_rate": 0
+  }
+}
