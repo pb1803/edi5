@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [repo-intelligence]
-    paths: ['.github/workflows/domain-candidate-training.yml']
+    paths: ['.github/workflows/domain-candidate-training.yml', 'scripts/train_domain_candidate.py', 'scripts/evaluate_actual_commits.py', 'tests/test_domain_candidate.py']
 permissions:
   contents: read
   pull-requests: read

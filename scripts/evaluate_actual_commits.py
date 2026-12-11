@@ -13,9 +13,9 @@ from src.preflight.benchmark_models import scores
 from src.preflight.diffs import clean_diff
 
 def metrics(y,p,prob=None):
-    if not y:return {'n':0}
+    if len(y)==0:return {'n':0}
     tn,fp,fn,tp=confusion_matrix(y,p,labels=[0,1]).ravel()
-    out={'n':len(y),'failures':sum(y),'confusion_matrix':[[int(tn),int(fp)],[int(fn),int(tp)]],'accuracy':accuracy_score(y,p),'precision':precision_score(y,p,zero_division=0),'recall':recall_score(y,p,zero_division=0),'f1':f1_score(y,p,zero_division=0),'false_positive_rate':float(fp/(fp+tn)) if fp+tn else None}
+    out={'n':len(y),'failures':int(sum(y)),'confusion_matrix':[[int(tn),int(fp)],[int(fn),int(tp)]],'accuracy':accuracy_score(y,p),'precision':precision_score(y,p,zero_division=0),'recall':recall_score(y,p,zero_division=0),'f1':f1_score(y,p,zero_division=0),'false_positive_rate':float(fp/(fp+tn)) if fp+tn else None}
     if prob is not None and len(set(y))==2:out.update(roc_auc=roc_auc_score(y,prob),average_precision=average_precision_score(y,prob))
     return out
 
