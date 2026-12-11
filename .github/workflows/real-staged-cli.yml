@@ -1,0 +1,52 @@
+name: Real staged Git CLI integration
+on:
+  push:
+    branches: [repo-intelligence]
+    paths: ['.github/workflows/real-staged-cli.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pack and install actual CLI
+        run: |
+          cd cli
+          npm test
+          npm pack --pack-destination "$RUNNER_TEMP"
+          npm install -g "$RUNNER_TEMP"/pb1803-preflight-*.tgz
+          preflight --version
+      - name: Replay an actual failed PR as staged changes, without executing repository code
+        run: |
+          set -eu
+          git init "$RUNNER_TEMP/replay"
+          cd "$RUNNER_TEMP/replay"
+          git remote add origin https://github.com/python-jsonschema/check-jsonschema.git
+          BASE=5bccf326035d4d7a1598a566c3c9dff1ec5933e5
+          HEAD=8f3a6e96931d6bf624c33d2bff222e5bd8b26f2d
+          git fetch --no-tags --depth=1 origin "$BASE" "$HEAD"
+          git -c core.hooksPath=/dev/null checkout --detach "$BASE"
+          git read-tree "$HEAD"
+          git diff --cached --stat
+          preflight scan --api https://preflight-repository-intelligence.onrender.com --send-source --diff-only --json > "$RUNNER_TEMP/actual-staged-report.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ['RUNNER_TEMP'])/'actual-staged-report.json').read_text())
+          assert r['git']['head']=='STAGED_INDEX'
+          assert r['prediction']['probability_calibrated']
+          assert r['prediction']['model_mode']!='heuristic'
+          print(json.dumps(r,indent=2))
+          print('Actual failed PR: https://github.com/python-jsonschema/check-jsonschema/pull/736')
+          print('CI failure is historical evidence, not proof that the patch caused it.')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: actual-staged-report
+          path: ${{ runner.temp }}/actual-staged-report.json

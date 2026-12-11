@@ -1,0 +1,189 @@
+name: Final dashboard browser verification
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [repo-intelligence]
+    paths: ['.github/workflows/dashboard-browser.yml', 'frontend/**', 'api/**', 'src/**', 'Dockerfile', 'requirements.txt']
+  push:
+    branches: [repo-intelligence]
+    paths: ['.github/workflows/dashboard-browser.yml', 'frontend/**', 'api/**', 'src/**', 'Dockerfile']
+permissions:
+  contents: read
+  checks: read
+  pull-requests: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build and run the exact candidate image
+        env:
+          PREFLIGHT_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          docker build -t preflight-browser .
+          docker run --name preflight-browser -d -p 127.0.0.1:18000:10000 -e PORT=10000 -e PREFLIGHT_GITHUB_TOKEN -e RENDER_GIT_COMMIT="$GITHUB_SHA" preflight-browser
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:18000/health >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Prepare headless browser
+        working-directory: frontend
+        run: |
+          npm install --no-save --package-lock=false playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Verify layered architecture against real public repositories and UI
+        working-directory: frontend
+        run: |
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import assert from 'node:assert/strict';
+          const root='http://127.0.0.1:18000';
+          const browser=await chromium.launch({headless:true});
+          try{
+            const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true,colorScheme:'light'});
+            const errors=[];page.on('pageerror',e=>errors.push(e.message));
+            await page.goto(root,{waitUntil:'domcontentloaded',timeout:30000});
+            await page.getByRole('button',{name:'Collapse sidebar',exact:true}).waitFor({timeout:30000});
+            await page.getByRole('button',{name:'Collapse sidebar',exact:true}).click();
+            await page.getByRole('button',{name:'Expand sidebar',exact:true}).click();
+            assert.equal(await page.title(),'UnifyCI · Developer intelligence');
+            await page.getByRole('button',{name:'Switch to dark theme'}).click();
+            assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+            await page.reload({waitUntil:'domcontentloaded'});
+            await page.getByRole('button',{name:'Switch to light theme'}).waitFor();
+            assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+            await page.getByRole('button',{name:'Switch to light theme'}).click();
+            const candidates=[
+              {repo:'pb1803/TestPilot-QA',path:'/run-tests',sha:'20fbb46330d4d1a63e0b319918944b36d0cc9665',base:'5c7fea7886501ad983826f16d3cece7ebccd483d'},
+              {repo:'pb1803/PDF_RAG',path:'/api/v1/chat/new',sha:'f2f755d406f3d751f7321538f6c93ad8f52c95eb',base:'df0570ac54c24b7ed09fe462c02d156508051d77'}
+            ];
+            for(const c of candidates){
+              const response=await page.request.post(root+'/api/repository/history',{data:{repository:c.repo,limit:1,pinned:[{sha:c.sha,base:c.base}]},timeout:120000});
+              assert(response.ok(),await response.text());
+              const result=await response.json();const a=result.architecture.system;
+              assert.equal(a.version,2);assert(a.nodes.some(n=>n.layer==='client'));assert(a.nodes.some(n=>n.layer==='api'));
+              assert(a.requests.some(r=>r.path===c.path),JSON.stringify(a.requests));
+              assert(a.edges.some(e=>e.kind==='HTTP'&&e.evidence.length));
+              console.log(c.repo,JSON.stringify({components:a.nodes.length,relationships:a.edge_count,routes:a.routes.length,matched:a.requests.length,summary:a.summary}));
+            }
+            await page.getByPlaceholder('owner/repository or GitHub URL').fill('pb1803/TestPilot-QA');
+            await page.getByLabel('Branch or commit').fill(candidates[0].sha);
+            await page.locator('.pf-connect select').selectOption('1');
+            await page.getByRole('button',{name:/Connect & analyze/}).click();
+            await page.getByRole('heading',{name:'Recent commits',exact:true}).waitFor({timeout:150000});
+            await page.getByRole('heading',{name:'Developer review studio'}).waitFor();
+            await page.getByPlaceholder('Search SHA or message').fill('not-a-real-commit-zz');
+            assert.equal(await page.locator('.pf-history tbody tr').count(),0);
+            await page.getByPlaceholder('Search SHA or message').fill('');
+            assert(await page.locator('.pf-history tbody tr').count()>0);
+            await page.getByRole('button',{name:'Why this decision?',exact:true}).click();
+            await page.locator('.commit-review .review-answer').waitFor({timeout:30000});
+            await page.getByRole('button',{name:'Current & resolved findings',exact:true}).click();
+            await page.getByPlaceholder('Search findings').fill('nonexistent-rule-for-test');
+            await page.getByRole('button',{name:'Commit timeline',exact:true}).click();
+            await page.reload({waitUntil:'domcontentloaded'});
+            await page.locator('.saved-scan').filter({hasText:'pb1803/TestPilot-QA'}).click();
+            await page.getByRole('heading',{name:'Recent commits',exact:true}).waitFor({timeout:30000});
+            await page.getByRole('button',{name:'System architecture',exact:true}).click();
+            await page.getByRole('heading',{name:'How this application is connected'}).waitFor();
+            assert(await page.locator('.react-flow__node').count()>2);
+            const graphNode=page.locator('.react-flow__node:not([data-id^="layer-"])').first();
+            const componentId=await graphNode.getAttribute('data-id');
+            const componentName=await graphNode.locator('.arch-node-label strong').innerText();
+            await graphNode.click();
+            assert.equal(await page.getByLabel('Inspect component').inputValue(),componentId);
+            await page.locator('.arch-inspector').getByRole('heading',{name:componentName,exact:true}).waitFor();
+            await page.getByRole('tab',{name:'API contracts'}).click();
+            await page.getByRole('textbox',{name:'Search API contracts'}).fill('/run-tests');
+            assert(await page.getByText('/run-tests',{exact:true}).count()>0);
+            await page.getByRole('tab',{name:'System diagram'}).click();
+            await page.getByRole('button',{name:'Call hierarchy',exact:true}).click();
+            await page.getByRole('button',{name:'Layer groups',exact:true}).click();
+            await page.getByRole('tab',{name:/Diagnostics & cycles/}).click();
+            await page.getByRole('tab',{name:'System diagram'}).click();
+            for(const format of ['JSON','SVG','PNG']){
+              const pending=page.waitForEvent('download',{timeout:30000});
+              await page.locator('.arch-export-menu').getByRole('button',{name:format,exact:true}).click();
+              const file=await pending;
+              assert(file.suggestedFilename().endsWith('.'+format.toLowerCase()));
+              await file.saveAs(process.env.RUNNER_TEMP+'/preflight-export.'+format.toLowerCase());
+            }
+            await page.screenshot({path:process.env.RUNNER_TEMP+'/preflight-architecture.png',fullPage:true});
+            await page.getByRole('button',{name:'Switch to dark theme'}).click();
+            await page.screenshot({path:process.env.RUNNER_TEMP+'/unifyci-dark-architecture.png',fullPage:true});
+            await page.getByRole('button',{name:'Switch to light theme'}).click();
+            const download=page.waitForEvent('download');
+            await page.getByRole('button',{name:'CSV',exact:true}).click();
+            await (await download).saveAs(process.env.RUNNER_TEMP+'/preflight-commit-history.csv');
+            await page.getByRole('button',{name:'Model research',exact:true}).click();
+            await page.getByRole('heading',{name:'Independent real-world comparison',exact:true}).waitFor({timeout:60000});
+            await page.getByRole('heading',{name:'Domain-adapted structural candidates',exact:true}).waitFor({timeout:60000});
+            assert(page.url().endsWith('#research'));
+            await page.reload({waitUntil:'domcontentloaded'});
+            await page.getByRole('heading',{name:'Independent real-world comparison',exact:true}).waitFor({timeout:60000});
+            await page.getByRole('tab',{name:'Training & benchmarks'}).click();
+            await page.getByRole('heading',{name:'Random Forest vs. XGBoost',exact:true}).waitFor({timeout:60000});
+            const help=page.getByLabel('Raw ROC-AUC explanation',{exact:true});
+            await help.click();
+            assert(await page.locator('.metric-info[open] .metric-help').first().isVisible());
+            await help.click();
+            await page.getByRole('button',{name:'Commit diff',exact:true}).click();
+            assert(await page.getByRole('button',{name:'Analyze actual diff'}).isDisabled());
+            await page.getByPlaceholder('Paste actual Git diff…').fill('diff --git a/demo.py b/demo.py\n--- a/demo.py\n+++ b/demo.py\n@@ -1 +1 @@\n-x = 1\n+x = 2');
+            assert(await page.getByRole('button',{name:'Analyze actual diff'}).isDisabled());
+            await page.getByRole('checkbox').check();
+            await page.getByRole('button',{name:'Analyze actual diff'}).click();
+            await page.getByRole('heading',{name:'Prediction report'}).waitFor({timeout:60000});
+            await page.getByPlaceholder('Paste actual Git diff…').fill('');
+            assert.equal(await page.getByRole('heading',{name:'Prediction report'}).count(),0);
+            await page.getByRole('button',{name:'CLI & integration',exact:true}).click();
+            assert(await page.getByRole('button',{name:'Copy',exact:true}).count()>=3);
+            await page.setViewportSize({width:390,height:844});
+            assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),'Mobile CLI horizontal overflow');
+            await page.getByRole('button',{name:'Toggle navigation',exact:true}).click();
+            await page.getByRole('button',{name:'Repositories',exact:true}).click();
+            assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),'Mobile horizontal overflow');
+            await page.screenshot({path:process.env.RUNNER_TEMP+'/preflight-mobile.png',fullPage:true});
+            assert.deepEqual(errors,[]);
+            // Actual code-change history, not the screenshot-only TestPilot commit.
+            const response=await page.request.post(root+'/api/repository/jobs',{data:{repository:'pb1803/PDF_RAG',head:'3ebbcc5f6dc455cb8bffe8650f1e1daf57a6b2bb',limit:1,pinned:[{sha:'3ebbcc5f6dc455cb8bffe8650f1e1daf57a6b2bb',base:'facdb4e74d2055db739eecdd3ac81b8e0941b132'}]}});
+            assert.equal(response.status(),202,await response.text());
+            const job=(await response.json()).id;
+            let result;
+            for(let i=0;i<90;i++){
+              const poll=await page.request.get(root+'/api/repository/jobs/'+job);
+              assert(poll.ok());
+              result=await poll.json();
+              if(result.status==='completed'||result.status==='failed')break;
+              await new Promise(r=>setTimeout(r,1000));
+            }
+            assert.equal(result.status,'completed',JSON.stringify(result));
+            const commit=result.result.commits[0];
+            assert(commit.report.changed_files.includes('tests/test_basic.py'));
+            const diff=await page.request.post(root+'/api/repository/jobs/'+job+'/diff',{data:{sha:commit.sha,path:'tests/test_basic.py'},timeout:60000});
+            assert(diff.ok(),await diff.text());
+            assert((await diff.json()).rows.some(r=>r.kind!=='equal'&&r.kind!=='gap'));
+
+            console.log('PASS: real HTTP architecture links, interactive graph, searchable contracts, CLI copy controls, research tabs, mobile navigation and CSV export.');
+          }finally{await browser.close()}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verified-architecture-dashboard
+          path: |
+            ${{ runner.temp }}/preflight-architecture.png
+            ${{ runner.temp }}/preflight-mobile.png
+            ${{ runner.temp }}/preflight-commit-history.csv
+            ${{ runner.temp }}/preflight-export.*
+            ${{ runner.temp }}/unifyci-dark-architecture.png
+      - name: Container logs and cleanup
+        if: always()
+        run: |
+          docker logs preflight-browser || true
+          docker rm -f preflight-browser || true

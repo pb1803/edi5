@@ -1,0 +1,39 @@
+{
+  "name": "@pb1803/preflight",
+  "version": "0.6.1",
+  "description": "Read-only staged Git commit intelligence and optional calibrated CI risk prediction",
+  "type": "module",
+  "bin": {
+    "preflight": "bin/preflight.mjs"
+  },
+  "files": [
+    "bin",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pb1803/edi5.git",
+    "directory": "cli"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "homepage": "https://github.com/pb1803/edi5/tree/repo-intelligence/cli",
+  "bugs": {
+    "url": "https://github.com/pb1803/edi5/issues"
+  },
+  "keywords": [
+    "ci",
+    "git",
+    "pre-commit",
+    "static-analysis",
+    "developer-tools"
+  ]
+}

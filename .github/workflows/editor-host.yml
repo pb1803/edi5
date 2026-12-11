@@ -1,0 +1,25 @@
+name: VS Code extension host verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [repo-intelligence]
+    paths: ['.github/workflows/editor-host.yml', 'vscode-extension/**', 'cli/**']
+permissions:
+  contents: read
+jobs:
+  editor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compile and install pinned editor test runner
+        working-directory: vscode-extension
+        run: |
+          npm install --no-save --package-lock=false @vscode/test-electron@2.5.2
+          npm run compile
+      - name: Run actual VS Code extension host
+        working-directory: vscode-extension
+        run: xvfb-run -a node test/run-editor.cjs

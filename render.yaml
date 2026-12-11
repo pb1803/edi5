@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: preflight-repository-intelligence
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: repo-intelligence
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PREFLIGHT_PUBLIC_DEMO
+        value: "1"
+      - key: PREFLIGHT_ENABLE_LLM
+        value: "0"
+      - key: PREFLIGHT_ARTIFACT_DIR
+        value: /app/demo-models
+      - key: OMP_NUM_THREADS
+        value: "2"
+      - key: OPENBLAS_NUM_THREADS
+        value: "2"

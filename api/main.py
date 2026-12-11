@@ -9,9 +9,11 @@ from pydantic import BaseModel, Field, field_validator
 from src.preflight.predictor import predict
 from src.preflight.artifacts import paths_from_env, load_models
 from src.preflight.static import analyze
+from api.repository_routes import router as repository_router
 
 ROOT = Path(__file__).resolve().parents[1]
 app = FastAPI(title='Preflight v3',version='3.0.0')
+app.include_router(repository_router)
 if os.getenv('PREFLIGHT_PUBLIC_DEMO')=='1':
     from api.demo_guard import DemoGuard
     app.add_middleware(DemoGuard)
@@ -50,7 +52,12 @@ def model_health():
 def prediction(payload: Prediction):
     if not payload.diff.strip() and not payload.sources():
         raise HTTPException(400,'Provide nonempty diff or complete source files.')
-    return predict(payload.diff,payload.sources())
+    result=predict(payload.diff,payload.sources())
+    from src.preflight.review_decision import review_decision
+    # A diff-only request cannot establish whole-repository completeness.
+    result['review']=review_decision(result,result['errors'],False,int(bool(payload.diff.strip() or payload.sources())))
+    result['review']['scope']='submitted diff and optional source files only'
+    return result
 
 @app.post('/static')
 def static(payload: Prediction):

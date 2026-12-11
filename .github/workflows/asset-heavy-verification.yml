@@ -1,0 +1,37 @@
+name: Asset-heavy repository verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [repo-intelligence]
+    paths: ['.github/workflows/asset-heavy-verification.yml']
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q tests/test_selective_snapshots.py tests/test_repository_intelligence.py tests/test_system_architecture.py
+      - name: Real FrameKart source fallback at immutable commits
+        env:
+          PREFLIGHT_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python -u - <<'PY'
+          from src.preflight.history import fetch_history
+          from src.preflight.repository import compare
+          repo,pairs,source,error,n=fetch_history('mad-codes7/FrameKart',head='9f4f92180ecdd2347c362e0855b028050ae7a722',limit=5,progress=print)
+          print('Repository:',repo,'pairs:',len(pairs),'expected:',n,'error:',error)
+          assert len(pairs)==n==5 and error is None
+          h=pairs[-1][2]
+          print('Indexed:',len(h.files),'eligible:',h.eligible,'skipped:',h.skipped,'Dart:',sum(p.endswith('.dart') for p in h.files))
+          assert 'lib/main.dart' in h.files and not any(p.endswith('.glb') for p in h.files)
+          assert all(len(p[1].files)<=300 and len(p[2].files)<=300 for p in pairs)
+          for row,b,h in pairs:
+              result=compare(b,h)
+              print(row['sha'][:8],result['changed_count'],result['coverage'])
+          PY

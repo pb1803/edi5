@@ -1,0 +1,33 @@
+{
+  "scope": "Historical structural benchmark; XGBoost retained as auxiliary structural comparator for speed and observed external precision/recall. Random Forest retains stronger raw ranking on the original test. Neither replaces the hybrid. No post-hoc composite metric weights used.",
+  "training": {
+    "train": 2535,
+    "validation": 561,
+    "test": 581,
+    "seed": 42,
+    "selection_metric": "validation average precision",
+    "threshold_metric": "validation F1",
+    "random_forest": {
+      "n_estimators": 100,
+      "max_depth": 3,
+      "class_weight": "balanced",
+      "negative_class_weight": 0.610255175734232,
+      "positive_class_weight": 2.767467248908297
+    },
+    "xgboost": {
+      "n_estimators": 100,
+      "max_depth": 10,
+      "learning_rate": 0.05,
+      "scale_pos_weight": 4.534934497816594
+    }
+  },
+  "hybrid": {
+    "codebert_weight": 0.5,
+    "tfidf_weight": 0.5,
+    "xgboost_weight": 0,
+    "random_forest_weight": 0,
+    "calibration": "temperature",
+    "threshold": 0.12263829495975677
+  },
+  "feature_importance_method": "Held-out permutation mean change in average precision, five repeats; not fixed model weights."
+}

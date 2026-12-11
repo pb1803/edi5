@@ -1,0 +1,91 @@
+{
+  "source_run": 47507027291,
+  "mining": {
+    "protocol": "latest substantive completed exact-head check runs (workflow-run fallback if no relevant checks); timeout=failure; no canceled/ambiguous outcomes; PR compare diff at exact head/merge-base; metadata-only runs do not fetch diffs",
+    "metadata_only": false,
+    "sources": {
+      "pallets/itsdangerous": {
+        "license": "BSD-3-Clause",
+        "language": "Python",
+        "scanned": 12,
+        "accepted": 12,
+        "label_0": 11,
+        "label_1": 1
+      },
+      "sindresorhus/ky": {
+        "license": "MIT",
+        "language": "TypeScript",
+        "scanned": 12,
+        "accepted": 12,
+        "label_0": 12
+      },
+      "wevm/abitype": {
+        "license": "MIT",
+        "language": "TypeScript",
+        "scanned": 13,
+        "accepted": 12,
+        "label_0": 12,
+        "unlabeled": 1
+      },
+      "pallets/click": {
+        "license": "BSD-3-Clause",
+        "language": "Python",
+        "scanned": 14,
+        "accepted": 12,
+        "label_0": 12,
+        "unlabeled": 2
+      },
+      "vitejs/vite": {
+        "license": "MIT",
+        "language": "TypeScript",
+        "scanned": 13,
+        "unlabeled": 1,
+        "accepted": 12,
+        "label_0": 9,
+        "label_1": 3
+      }
+    },
+    "accepted": 60,
+    "labels": {
+      "0": 56,
+      "1": 4
+    },
+    "started_at": "2026-12-05T09:59:57Z",
+    "status": "complete"
+  },
+  "context": {
+    "schema_version": 1,
+    "features": [
+      "files_with_additions",
+      "added_lines",
+      "deleted_lines",
+      "total_changed_lines",
+      "touches_test_with_additions",
+      "extensions_with_additions",
+      "diff_chars",
+      "head_supported_files",
+      "head_dependency_edges",
+      "changed_supported_files",
+      "transitive_impacted_files",
+      "impacted_tests",
+      "introduced_build",
+      "introduced_install",
+      "introduced_ci",
+      "introduced_security",
+      "introduced_runtime",
+      "introduced_high",
+      "introduced_medium",
+      "resolved_findings"
+    ],
+    "counts": {
+      "attempted": 20,
+      "accepted": 12,
+      "label_0": 11,
+      "label_1": 1,
+      "partial_scope": 8
+    },
+    "duration_seconds": 17.290108331000013,
+    "note": "Complete supported-file snapshots only; graph features are static and do not incorporate CI labels."
+  },
+  "training_status": "insufficient independent labels; no model trained"
+}

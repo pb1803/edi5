@@ -1,0 +1,68 @@
+name: Authenticated live repository smoke test
+on:
+  workflow_dispatch:
+  push:
+    branches: [repo-intelligence]
+    paths: ['.github/workflows/render-authenticated-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Verify unpinned public repository history through production job API
+        run: |
+          python -u - <<'PY'
+          import json,time,urllib.request
+          root='https://preflight-repository-intelligence.onrender.com'
+          def req(path,body=None):
+              q=urllib.request.Request(root+path,data=json.dumps(body).encode() if body is not None else None,headers={'Content-Type':'application/json'})
+              with urllib.request.urlopen(q,timeout=90) as r:return json.load(r)
+          def scan(repo):
+              j=req('/api/repository/jobs',{'repository':repo,'head':'HEAD','limit':5})
+              print('Job:',j['id'],repo)
+              for _ in range(90):
+                  j=req('/api/repository/jobs/'+j['id'])
+                  if j['status']=='failed':raise RuntimeError(j.get('error','scan failed'))
+                  if j['status']=='completed':break
+                  time.sleep(2)
+              else:raise RuntimeError('Job did not complete within test budget')
+              r=j['result']
+              print(json.dumps({'repository':r['repository'],'metadata_source':r['metadata_source'],'analyzed':r['analyzed'],'requested':r['requested'],'head_sha':r['head_sha'],'history_fetch_error':r.get('history_fetch_error'),'indexed':r['architecture']['indexed']},indent=2))
+              assert 1<=r['analyzed']==r['requested']<=5 and r['architecture']['indexed']>0 and not r.get('history_fetch_error')
+              assert r['metadata_source']=='GitHub API first-parent metadata'
+              return r
+          # Ensure the final UI release, not the previous deployment, is serving.
+          for attempt in range(30):
+              try:
+                  with urllib.request.urlopen(root+'/',timeout=30) as response:
+                      html=response.read().decode()
+                  if 'UnifyCI · Developer intelligence' in html:
+                      health=req('/health/models')
+                      assert health['loaded']['tfidf'] and health['loaded']['xgboost']
+                      print('Final UnifyCI frontend and CPU model health confirmed')
+                      break
+              except (OSError,ValueError):
+                  pass
+              time.sleep(4)
+          else:raise RuntimeError('Final UnifyCI release not serving')
+          for repo,path,components in [('pb1803/TestPilot-QA','/run-tests',1),('pb1803/PDF_RAG','/api/v1/chat/new',1)]:
+              r=scan(repo)
+              system=r['architecture']['system']
+              assert system['analysis']['parsers']['js_ts']=='tree-sitter'
+              assert system['analysis']['graph_engine']=='networkx'
+              assert len(system['nodes'])>=components
+              assert any(q['path']==path for q in system['requests']),system['requests']
+              print('Architecture verified:',repo,len(system['nodes']),len(system['requests']))
+          scan('kalel-commits/TicketRush')
+          for attempt in range(4):
+              try:
+                  r=scan('mad-codes7/FrameKart')
+                  assert r['architecture']['indexed']>=27
+                  break
+              except RuntimeError as e:
+                  if attempt==3 or 'exceeds scan limit' not in str(e):raise
+                  print('Previous live release still returning archive limit; retrying after deployment.')
+                  time.sleep(15)
+          PY

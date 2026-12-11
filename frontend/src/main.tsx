@@ -1,37 +1,402 @@
-import React,{useEffect,useState} from 'react';
-import {createRoot} from 'react-dom/client';
+import React, { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
 import './style.css';
-type Finding={file:string;line:number|null;rule:string;severity:string;message:string};
-type Result={failure_probability:number;probability_calibrated:boolean;calibration_method:string|null;risk_level:string;risk_score:number;model_mode:string;root_cause:string;breakdown:Record<string,number|null>;errors:Finding[];suggested_fixes:{file:string;line:number|null;message:string}[]};
-type Metric={roc_auc:number;average_precision:number;precision:number;recall:number;f1:number;brier:number;confusion_matrix:number[][];threshold:number;pr_auc?:number;raw_brier?:number;latency_ms?:{mean:number;p95:number}};
-type Report={models:Record<string,Metric>;counts?:Record<string,number>;metrics_source?:string;run_id?:string};
-type Health={loaded:Record<string,boolean>;calibration_methods:Record<string,string>};
-type Scenario={title:string;description:string;path:string;bad:string;good:string;manifest?:string};
-const scenarios:Scenario[]=[
- {title:'Python syntax',description:'A missing colon prevents Python from compiling.',path:'app.py',bad:'def calculate(a, b)\n    return a + b\n',good:'def calculate(a, b):\n    return a + b\n'},
- {title:'Merge conflict',description:'Unresolved Git conflict markers break compilation.',path:'config.py',bad:'<<<<<<< HEAD\nport = 8000\n=======\nport = 8080\n>>>>>>> feature\n',good:'port = 8080\n'},
- {title:'Missing dependency',description:'An import is not declared in the supplied manifest.',path:'app.py',bad:'import requests\n\ndef fetch(url):\n    return requests.get(url, timeout=5)\n',good:'import json\n\ndef parse(text):\n    return json.loads(text)\n',manifest:'PyYAML==6.0.3\n'},
- {title:'CI workflow',description:'A job depends on a nonexistent job ID.',path:'.github/workflows/ci.yml',bad:'name: CI\non: [push]\njobs:\n  test:\n    needs: missing_job\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo test\n',good:'name: CI\non: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo test\n'},
- {title:'Unsafe shell',description:'Untrusted shell execution is flagged for review.',path:'tools.py',bad:'import os\n\ndef status():\n    os.system("git status")\n',good:'import subprocess\n\ndef status():\n    subprocess.run(["git", "status"], check=True)\n'},
- {title:'Clean change',description:'A simple safe function used as a control.',path:'maths.py',bad:'def add(a, b):\n    return a + b\n',good:'def add(a, b):\n    return a + b\n'}];
-const names:Record<string,string>={tfidf:'TF-IDF + Logistic Regression',xgboost:'XGBoost',codebert:'CodeBERT V3',codebert_v2:'CodeBERT V2',hybrid:'Hybrid',static_analysis:'Static analysis',tfidf_baseline:'TF-IDF + LR',heuristic:'Heuristic fallback'};
-const percent=(n:number)=>`${(n*100).toFixed(1)}%`;
-const diffFor=(path:string,code:string)=>{const lines=code.trimEnd().split('\n');return `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -0,0 +1,${lines.length} @@\n${lines.map(l=>'+'+l).join('\n')}`};
-const nav=['Overview','Live analyzer','Model laboratory','Pipeline','Architecture'] as const;
-type Page=typeof nav[number];
-function App(){
- const [page,setPage]=useState<Page>('Overview'),[selected,setSelected]=useState(0),[source,setSource]=useState(scenarios[0].bad),[path,setPath]=useState(scenarios[0].path),[diff,setDiff]=useState(''),[customDiff,setCustomDiff]=useState(false),[result,setResult]=useState<Result|null>(null),[before,setBefore]=useState<Result|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[health,setHealth]=useState<Health|null>(null),[report,setReport]=useState<Report|null>(null),[validation,setValidation]=useState<Report|null>(null),[metricKey,setMetricKey]=useState('tfidf'),[elapsed,setElapsed]=useState(0),[stage,setStage]=useState(0);
- useEffect(()=>{fetch('/health/models').then(r=>{if(!r.ok)throw Error('health');return r.json()}).then(setHealth).catch(()=>{});fetch('/api/metrics').then(r=>r.json()).then(setReport).catch(()=>{});fetch('/api/research').then(r=>r.json()).then(d=>setValidation(d.calibration_validation)).catch(()=>{});},[]);
- function choose(i:number){setSelected(i);setPath(scenarios[i].path);setSource(scenarios[i].bad);setCustomDiff(false);setDiff('');setResult(null);setBefore(null);setError('');setStage(0)}
- async function analyze(code=source,fix=false){setBusy(true);setError('');const started=performance.now();try{const files=[{path,content:code}];if(scenarios[selected].manifest&&path===scenarios[selected].path)files.push({path:'requirements.txt',content:scenarios[selected].manifest!});const response=await fetch('/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({diff:customDiff&&!fix?diff:diffFor(path,code),files})});if(!response.ok)throw Error(`API returned ${response.status}`);const data:Result=await response.json();if(fix){setBefore(result);setStage(3)}else{setBefore(null);setStage(2)}setResult(data);setElapsed(performance.now()-started)}catch(e){setError(String(e))}finally{setBusy(false)}}
- function apply(){const next=scenarios[selected].good;setSource(next);setCustomDiff(false);void analyze(next,true)}
- const m=report?.models[metricKey];const rows=Object.entries(report?.models||{});const resultColor=result?.risk_level.toLowerCase()||'';const active=Object.entries(health?.loaded||{}).filter(([,v])=>v).map(([k])=>names[k]||k);
- return <div className="shell"><aside className="sidebar"><div className="brand"><div className="brand-mark">P<span>↗</span></div><div><b>Preflight</b><small>CI INTELLIGENCE / V3</small></div></div><div className="section-label">WORKSPACE</div>{nav.map((p,i)=><button className={'nav '+(page===p?'active':'')} key={p} onClick={()=>setPage(p)}><span className="nav-icon">{['◈','⌘','▥','↳','⬡'][i]}</span>{p}</button>)}<div className="side-bottom"><div className="status"><i className={health?'online':''}/>{health?'API connected':'Connecting to API'}</div><a href="https://github.com/pb1803/edi5" target="_blank" rel="noreferrer">Source repository ↗</a><a href="/docs" target="_blank" rel="noreferrer">API documentation ↗</a><small>Academic research prototype<br/>Use sample or public code only.</small></div></aside><main><header className="top"><span>RESEARCH WORKSPACE <b>/</b> {page.toUpperCase()}</span><span className="pill"><i className={health?'online':''}/>{health?'LIVE BACKEND':'API STATUS UNKNOWN'}</span></header>
- {page==='Overview'&&<><section className="hero"><div className="eyebrow">PREDICTIVE DEVELOPER ASSISTANCE</div><h1>Catch failures<br/>before they ship<span>.</span></h1><p>Preflight learns from historical CI outcomes and analyzes code changes before they enter the pipeline. Explore the research, inspect real model results, and test live predictions.</p><button className="primary" onClick={()=>setPage('Live analyzer')}>Launch live demonstration →</button><div className="hero-label">01 / PRE-DEPLOYMENT INTELLIGENCE</div></section><div className="stats">{[['3,677','Model-ready PRs','Chronological dataset'],['4','Trained model variants','V1, V2 and two CPU baselines'],['0.715','TF-IDF test ROC-AUC','Held-out 581 PRs'],[String(active.length),'Models loaded','Live server status']].map(([v,k,d])=><div className="panel stat" key={k}><span>{k}</span><b>{v}</b><small>{d}</small></div>)}</div><div className="twocol"><section className="panel"><div className="eyebrow">01 / DATASET</div><h2>Real GitHub CI outcomes</h2><div className="distribution"><div style={{width:'83.74%'}}/><div style={{width:'16.26%'}}/></div><div className="split"><span>● 3,079 passed</span><span>● 598 failed</span></div>{[['Training',2535],['Validation',561],['Held-out test',581]].map(([l,v])=><div className="metricline" key={l}><span>{l}</span><div className="track"><div style={{width:`${Number(v)/3677*100}%`}}/></div><b>{v}</b></div>)}</section><section className="panel"><div className="eyebrow">02 / MILESTONES</div><h2>Research progress</h2>{['Historical dataset and preprocessing','CodeBERT V1 & V2 training','Classical ML and probability calibration','API, static analysis and developer tools'].map(t=><div className="milestone" key={t}><span className="ok">✓</span>{t}</div>)}<div className="milestone"><span className="pending">◷</span>V3 GPU training and hybrid evaluation pending</div><div className="muted">Active inference: {active.join(', ')||'No trained model loaded'}</div></section></div></>}
- {page==='Live analyzer'&&<><div className="page-title"><div className="eyebrow">INTERACTIVE WORKBENCH</div><h1>Live code analyzer</h1><p>Choose a scenario or edit your own code. Analysis calls the actual FastAPI prediction endpoint; submitted code is never executed.</p></div><div className="scenarios">{scenarios.map((s,i)=><button className={'scenario '+(selected===i?'chosen':'')} disabled={busy} key={s.title} onClick={()=>choose(i)}><small>0{i+1}</small>{s.title}</button>)}</div><div className="twocol analyzer"><section className="panel editor"><div className="editor-head"><span className="dot red"/><span className="dot amber"/><span className="dot green"/><span>{path}</span></div><div className="editor-body"><p className="muted">{scenarios[selected].description}</p><label>File path<input value={path} disabled={busy} onChange={e=>{setPath(e.target.value);setBefore(null);setResult(null)}}/></label><label>Full source code<textarea spellCheck={false} className="code" value={source} disabled={busy} onChange={e=>{setSource(e.target.value);setStage(0);setBefore(null);setResult(null)}}/></label>{scenarios[selected].manifest&&<pre className="manifest">requirements.txt: {scenarios[selected].manifest}</pre>}<label className="check"><input type="checkbox" checked={customDiff} onChange={e=>{setCustomDiff(e.target.checked);setDiff(diffFor(path,source));setResult(null);setBefore(null)}}/> Supply custom Git diff</label>{customDiff&&<textarea spellCheck={false} className="code short" value={diff} onChange={e=>{setDiff(e.target.value);setResult(null);setBefore(null)}}/>}<div className="actions"><button className="primary" disabled={busy||(customDiff?!diff.trim():!source.trim())} onClick={()=>void analyze()}>{busy?'Analyzing…':'Run Preflight →'}</button><button className="secondary" disabled={busy} onClick={()=>choose(selected)}>Reset</button></div>{error&&<div className="error" role="alert">{error}</div>}</div></section><section className="panel result"><div className="eyebrow">LIVE ANALYSIS RESULT</div>{!result?<div className="empty"><span>⌘</span><h2>Ready to inspect</h2><p>Run Preflight to receive a real model score and localized findings.</p></div>:<><div className={'risk '+resultColor}><span>{result.risk_level} risk</span><b>{percent(result.risk_score)}</b></div><div className="track risktrack"><div className={resultColor} style={{width:percent(result.risk_score)}}/></div><div className="split"><span>Combined alert score</span><span>{elapsed.toFixed(0)} ms request</span></div><div className="prediction"><small>{result.probability_calibrated?'Calibrated ML failure estimate':'Uncalibrated model/heuristic score'}</small><b>{percent(result.failure_probability)}</b><span>{names[result.model_mode]||result.model_mode} · {result.calibration_method||'uncalibrated'}</span></div><p>{result.root_cause}</p><h3>Raw component signals</h3>{Object.entries(result.breakdown).map(([k,v])=><div className="metricline" key={k}><span>{names[k]||k}</span><div className="track"><div style={{width:v===null?'0%':percent(v)}}/></div><b>{v===null?'Not loaded':v.toFixed(3)}</b></div>)}<h3>Static findings ({result.errors.length})</h3>{result.errors.length===0?<p className="ok">✓ No static findings in submitted content.</p>:result.errors.map((f,i)=><div className={'finding '+f.severity} key={i}><b>{f.rule}</b><span>{f.severity}</span><small>{f.file}:{f.line??'—'}</small><p>{f.message}</p></div>)}<h3>Suggested fixes</h3>{result.suggested_fixes.length===0?<p className="muted">No rule-based fix needed.</p>:result.suggested_fixes.map((f,i)=><p className="fix" key={i}>{f.message}</p>)}{!customDiff&&selected!==5&&path===scenarios[selected].path&&source===scenarios[selected].bad&&result.errors.length>0&&<button className="primary full" disabled={busy} onClick={apply}>Apply example correction & re-scan →</button>}{before&&<div className="comparison"><b>Before → After</b><p>Findings: {before.errors.length} → {result.errors.length}</p><p>Alert score: {percent(before.risk_score)} → {percent(result.risk_score)}</p><small>Statistical estimates may not decrease after every correction.</small></div>}</>}</section></div></>}
- {page==='Model laboratory'&&<><div className="page-title"><div className="eyebrow">EXPERIMENTAL EVALUATION</div><h1>Model research laboratory</h1><p>Measured held-out performance. V1/V2 validation metrics are shown separately; V3 GPU and hybrid evaluation have not completed.</p></div><div className="stats">{[['2,535','Training samples'],['561','Validation samples'],['581','Held-out samples'],['0.143','Test failure prevalence']].map(([v,k])=><div className="panel stat" key={k}><span>{k}</span><b>{v}</b></div>)}</div><div className="twocol"><section className="panel"><h2>Held-out model comparison</h2><p className="muted">{report?.metrics_source==='configured_run'?'Configured artifact run':'Published baseline experiment'} · ROC-AUC & average precision</p>{rows.map(([k,v])=><div className="model-row" key={k}><b>{names[k]||k}</b><div className="metricline"><span>ROC-AUC</span><div className="track"><div style={{width:percent(v.roc_auc)}}/></div><b>{v.roc_auc.toFixed(3)}</b></div><div className="metricline"><span>Avg. precision</span><div className="track teal"><div style={{width:percent(v.average_precision)}}/></div><b>{v.average_precision.toFixed(3)}</b></div></div>)}{rows.length===0&&<p>Metrics unavailable.</p>}<div className="note">CodeBERT V1 validation ROC-AUC: 0.650<br/>CodeBERT V2 validation ROC-AUC: 0.728<br/>Different split — not directly comparable.</div></section><section className="panel"><h2>Confusion matrix</h2><select value={metricKey} onChange={e=>setMetricKey(e.target.value)}>{rows.map(([k])=><option key={k} value={k}>{names[k]||k}</option>)}</select>{m&&<><div className="matrix"><div/><small>Predicted pass</small><small>Predicted fail</small><small>Actual pass</small><div className="cell good"><b>{m.confusion_matrix[0][0]}</b>True negative</div><div className="cell bad"><b>{m.confusion_matrix[0][1]}</b>False positive</div><small>Actual fail</small><div className="cell bad"><b>{m.confusion_matrix[1][0]}</b>False negative</div><div className="cell good"><b>{m.confusion_matrix[1][1]}</b>True positive</div></div><div className="mini-stats"><span>Precision <b>{percent(m.precision)}</b></span><span>Recall <b>{percent(m.recall)}</b></span><span>F1 <b>{m.f1.toFixed(3)}</b></span></div></>}</section></div><section className="panel"><h2>Calibration validation experiment</h2><p className="muted">Separate later experiment: lower Brier score indicates improved probability reliability. These are not the deployed threshold results.</p>{Object.entries(validation?.models||{}).map(([k,v])=><div className="model-row" key={k}><b>{names[k]||k}</b><div className="metricline"><span>Before</span><div className="track"><div style={{width:percent(v.raw_brier??0)}}/></div><b>{v.raw_brier?.toFixed(4)}</b></div><div className="metricline"><span>After Platt</span><div className="track teal"><div style={{width:percent(v.brier)}}/></div><b>{v.brier.toFixed(4)}</b></div><small className="muted">Mean CPU scoring latency: {v.latency_ms?.mean.toFixed(2)} ms</small></div>)}</section></>}
- {page==='Pipeline'&&<><div className="page-title"><div className="eyebrow">BEFORE THE PUSH</div><h1>Developer workflow</h1><p>Preflight helps developers catch risks before the real CI/CD pipeline runs. It does not replace CI.</p></div><section className="panel pipeline">{[['01','Edit source','Developer writes or modifies code.'],['02','Analyze change','Live prediction API and static checks.'],['03','Review findings','Review risk, diagnosis and suggested corrections.'],['04','Correct & re-scan','Compare actual before/after findings.'],['05','Push & run CI','Actual GitHub Actions validates the project.']].map(([n,t,d],i)=><div className={'step '+(stage>i?'complete':'')} key={n}><span>{n}</span><div><b>{t}</b><p>{d}</p></div>{i===4?<a href="https://github.com/pb1803/edi5/actions" target="_blank" rel="noreferrer">View real CI ↗</a>:null}</div>)}<button className="primary" onClick={()=>setPage('Live analyzer')}>Try the live workflow →</button></section><div className="note">The demonstration runs analysis and re-analysis, not arbitrary code execution or a simulated passing CI. Actual build logs are available in GitHub Actions.</div></>}
- {page==='Architecture'&&<><div className="page-title"><div className="eyebrow">SYSTEM DESIGN</div><h1>Architecture & methodology</h1><p>Supervised binary classification combined with deterministic evidence.</p></div><section className="panel architecture"><div className="arch-row"><div>VS Code extension</div><div>React dashboard</div><div>GitHub PR client</div></div><div className="arrow">↓</div><div className="arch-node">FastAPI · /predict</div><div className="arrow">↓</div><div className="arch-row"><div>CodeBERT<br/><small>{health?.loaded.codebert?'Loaded':'V3 GPU pending'}</small></div><div>TF-IDF + XGBoost<br/><small>{active.length?'Check live status':'Not loaded'}</small></div><div>Static analysis<br/><small>AST + rules</small></div></div><div className="arrow">↓</div><div className="arch-node">Probability calibration + separate static risk</div><div className="arrow">↓</div><div className="arch-node final-node">Risk report · Root cause · Suggested fixes</div></section><div className="twocol"><section className="panel"><h2>Training pipeline</h2>{['Mine GitHub PR diffs and CI pass/fail labels','Clean and chronologically split records','Fit text and structural feature models','Fine-tune CodeBERT with overlapping token chunks (V3 pending)','Select calibration and threshold on validation data','Measure held-out test performance'].map((s,i)=><div className="milestone" key={s}><span>{i+1}.</span>{s}</div>)}</section><section className="panel"><h2>Limitations & next steps</h2><p>Current data is predominantly Python. Historical labels may contain non-code failures. Low recall means some failures remain undetected.</p><p>GPU training, cross-repository evaluation and deployment hardening are next milestones.</p><p>Static findings and ML scores are advisory; code is not executed by this server.</p></section></div></>}
- <footer>Preflight · Academic progress demonstration <span>Research prototype / not a CI replacement</span></footer></main></div>
+import { RepositoryScanner, TreeBenchmark } from './RepositoryLab';
+import { HistoryWorkspace, ExternalResearch } from './Workspace';
+import './fresh.css';
+import './polish.css';
+import {
+  GitBranch,
+  GitCommitHorizontal,
+  FileDiff,
+  ChartNoAxesCombined,
+  Terminal,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ExternalLink,
+  Copy,
+  Check,
+  ShieldCheck,
+  Activity,
+  Menu,
+  Moon,
+  Sun,
+} from 'lucide-react';
+import * as Tabs from '@radix-ui/react-tabs';
+
+type Health = {
+  loaded: Record<string, boolean>;
+  calibration_methods: Record<string, string>;
+  run_id: string | null;
+};
+type Prediction = {
+  failure_probability: number;
+  probability_calibrated: boolean;
+  model_mode: string;
+  risk_level: string;
+  risk_score: number;
+  alert_threshold: number;
+  errors: { file: string; line: number | null; rule: string; severity: string; message: string }[];
+  suggested_fixes: { file: string; line: number | null; message: string }[];
+};
+type Theme = 'light' | 'dark';
+
+const nav = ['Repositories', 'Single commit', 'Commit diff', 'Model research', 'CLI & integration'] as const;
+const pageRoutes = ['repositories', 'single-commit', 'commit-diff', 'research', 'integrations'];
+
+function pageFromHash() {
+  const key = window.location.hash.slice(1).split('?')[0];
+  return nav[pageRoutes.indexOf(key)] || nav[0];
 }
-createRoot(document.getElementById('root')!).render(<App/>);
+
+function pct(n: number) {
+  return (n * 100).toFixed(1) + '%';
+}
+
+function CommitDiff() {
+  const [diff, setDiff] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState<Prediction | null>(null);
+
+  async function scan() {
+    if (busy || !consent || !diff.trim()) return;
+    setBusy(true);
+    setError('');
+    setResult(null);
+    try {
+      const response = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ diff }),
+      });
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        if (!response.ok) throw Error(`Prediction request failed (HTTP ${response.status}). Check server availability and try again.`);
+        throw Error('Prediction service returned an unreadable JSON response.');
+      }
+      if (!response.ok) throw Error(typeof data.detail === 'string' ? data.detail : `Prediction request failed (HTTP ${response.status}).`);
+      setResult(data);
+    } catch (error) {
+      setError(String(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="page-title">
+        <div className="eyebrow">ACTUAL GIT DIFF</div>
+        <h1>Analyze staged changes</h1>
+        <p>Paste the output of git diff --cached from your own public or non-confidential repository. No example code is inserted.</p>
+      </div>
+      <section className="panel">
+        <label>
+          Unified Git diff
+          <textarea
+            value={diff}
+            disabled={busy}
+            onChange={event => { setDiff(event.target.value); setResult(null); setError(''); }}
+            rows={14}
+            style={{ width: '100%', fontFamily: 'monospace' }}
+            placeholder="Paste actual Git diff…"
+            maxLength={300000}
+          />
+        </label>
+        <p className="muted">Diff-only mode does not establish repository-wide coverage. For dependency impact, use Repository scanner or the CLI snapshot mode.</p>
+        <label className="consent-label">
+          <input type="checkbox" checked={consent} disabled={busy} onChange={event => setConsent(event.target.checked)} />
+          I authorize sending this non-confidential source to the server.
+        </label>
+        <p>
+          <button className="primary" disabled={!consent || !diff.trim() || busy} onClick={() => void scan()}>
+            {busy ? 'Analyzing…' : 'Analyze actual diff'}
+          </button>
+        </p>
+      </section>
+      {error && <div className="error" role="alert">{error}</div>}
+      {result && (
+        <section className="panel">
+          <h2>Prediction report</h2>
+          <div className="stats">
+            <div className="panel stat">
+              <span>{result.probability_calibrated ? 'ML failure probability' : 'Uncalibrated model score'}</span>
+              <b>{pct(result.failure_probability)}</b>
+              <small>{result.model_mode} · {result.probability_calibrated ? 'calibrated' : 'not calibrated'}</small>
+            </div>
+            <div className="panel stat">
+              <span>Overall review risk</span>
+              <b>{result.risk_level}</b>
+              <small>Combines review evidence; not the ML probability</small>
+            </div>
+            <div className="panel stat">
+              <span>ML alert threshold</span>
+              <b>{pct(result.alert_threshold)}</b>
+            </div>
+          </div>
+          <h3>Static findings ({result.errors.length})</h3>
+          {result.errors.map((finding, index) => (
+            <div className={'finding ' + finding.severity} key={index}>
+              <b>{finding.rule}</b>
+              <small>{finding.file}:{finding.line ?? '—'}</small>
+              <p>{finding.message}</p>
+            </div>
+          ))}
+          <h3>Suggested changes</h3>
+          {result.suggested_fixes.map((finding, index) => <p key={index}>{finding.file}: {finding.message}</p>)}
+          <p className="note">A low ML failure probability or no findings does not prove CI will pass or that code is safe.</p>
+        </section>
+      )}
+    </>
+  );
+}
+
+function CodeSample({ children }: { children: string }) {
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(children);
+      setCopied(true);
+      setError(false);
+      setTimeout(() => setCopied(false), 1700);
+    } catch {
+      setError(true);
+    }
+  }
+
+  return (
+    <div className="ui-code">
+      <div className="ui-code-head">
+        <span><Terminal size={14} /> Terminal</span>
+        <button className="ui-copy" onClick={() => void copy()}>
+          {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      <pre>{children}</pre>
+      {error && <small role="status">Clipboard unavailable; select the command and copy it manually.</small>}
+    </div>
+  );
+}
+
+function CLI() {
+  return (
+    <>
+      <div className="page-title">
+        <div className="eyebrow">PREFLIGHT · DEVELOPER WORKFLOW</div>
+        <h1>Review before you commit.</h1>
+        <p>Preflight scans the actual staged Git index. Static analysis runs locally; server-based model analysis is an explicit opt-in.</p>
+      </div>
+      <div className="twocol integration-modes">
+        <section className="panel mode-card">
+          <span className="ui-icon-box"><ShieldCheck size={21} /></span>
+          <h2>Local mode · offline static analysis</h2>
+          <p>Analyze staged changes on your machine without sending source code to the server. No network is needed for the local static checks.</p>
+          <CodeSample>{'preflight init --local\ngit add <files>\npreflight scan\npreflight check'}</CodeSample>
+        </section>
+        <section className="panel mode-card server-mode">
+          <span className="ui-icon-box"><Activity size={21} /></span>
+          <h2>Server mode · optional ML analysis</h2>
+          <p>Requires a reachable UnifyCI server. Source is sent only after explicit authorization; do not upload private or secret-bearing code to the public demo.</p>
+          <CodeSample>{'preflight init --server --send-source\npreflight scan\npreflight check'}</CodeSample>
+        </section>
+      </div>
+      <section className="panel">
+        <h2>Install from npm</h2>
+        <p>Node.js 18 or newer and Git required. Published version 0.6.0.</p>
+        <CodeSample>{'npm install -g @pb1803/preflight\npreflight --version'}</CodeSample>
+        <p><a href="https://www.npmjs.com/package/@pb1803/preflight">View public npm package</a></p>
+
+        <h2>Alternative: build from source</h2>
+        <CodeSample>{'git clone -b repo-intelligence https://github.com/pb1803/edi5.git\ncd edi5/cli\nnpm pack\nnpm install -g ./pb1803-preflight-0.6.1.tgz'}</CodeSample>
+
+        <h2>One-time configuration</h2>
+        <CodeSample>{'preflight init --local\n# or for authorized public source only:\npreflight init --server --send-source'}</CodeSample>
+
+        <h2>Daily workflow</h2>
+        <CodeSample>{'git add <files>\npreflight scan\npreflight check\ngit commit -m "Implement feature"'}</CodeSample>
+
+        <h2>VS Code integration</h2>
+        <p>Use the candidate VSIX from the cross-platform release workflow. Review the actual staged index offline, or explicitly authorize a server scan.</p>
+        <p><a href="https://github.com/pb1803/edi5/actions/workflows/release-matrix.yml">Verified package artifacts and editor tests</a></p>
+
+        <h2>Optional pre-commit hook</h2>
+        <CodeSample>{'preflight hook install\npreflight hook uninstall'}</CodeSample>
+        <p>Use --verbose for model details and --json for machine-readable output. Exit 1 indicates high findings with check; 2 indicates incomplete/error. Server mode sends supported source only with authorization.</p>
+        <p><a href="https://github.com/pb1803/edi5/tree/repo-intelligence/cli">CLI documentation</a> · <a href="/docs">API reference</a></p>
+      </section>
+    </>
+  );
+}
+
+function Research() {
+  return (
+    <Tabs.Root defaultValue="external">
+      <Tabs.List className="ui-tablist research-tabs" aria-label="Model research views">
+        <Tabs.Trigger className="ui-tab" value="external">Independent evaluation</Tabs.Trigger>
+        <Tabs.Trigger className="ui-tab" value="benchmark">Training & benchmarks</Tabs.Trigger>
+      </Tabs.List>
+      <Tabs.Content value="external"><ExternalResearch /></Tabs.Content>
+      <Tabs.Content value="benchmark"><TreeBenchmark /></Tabs.Content>
+    </Tabs.Root>
+  );
+}
+
+function initialTheme(): Theme {
+  try {
+    const saved = localStorage.getItem('unifyci.theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    // Theme selection still works when browser storage is unavailable.
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function App() {
+  const [page, setPage] = useState<typeof nav[number]>(pageFromHash);
+  const [health, setHealth] = useState<Health | null>(null);
+  const [healthError, setHealthError] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+
+  useEffect(() => {
+    fetch('/health/models')
+      .then(response => {
+        if (!response.ok) throw Error('Health unavailable');
+        return response.json();
+      })
+      .then(setHealth)
+      .catch(() => setHealthError(true));
+  }, []);
+
+  useEffect(() => {
+    const change = () => {
+      setPage(pageFromHash());
+      setMobileOpen(false);
+    };
+    window.addEventListener('hashchange', change);
+    return () => window.removeEventListener('hashchange', change);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b1118' : '#f6f7f3');
+    try {
+      localStorage.setItem('unifyci.theme', theme);
+    } catch {
+      // The selected theme remains active for this page session.
+    }
+  }, [theme]);
+
+  const icons = [GitBranch, GitCommitHorizontal, FileDiff, ChartNoAxesCombined, Terminal];
+  const ThemeIcon = theme === 'dark' ? Sun : Moon;
+
+  return (
+    <div className={'shell refined-shell ' + (collapsed ? 'is-collapsed' : '')} data-theme={theme}>
+      <aside className={'sidebar ' + (mobileOpen ? 'mobile-open' : '')}>
+        <div className="brand">
+          <div className="brand-mark"><ShieldCheck size={25} /></div>
+          <div className="brand-text"><b>UnifyCI</b><small>Developer intelligence</small></div>
+          <button
+            className="ui-icon-button collapse-toggle"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={() => setCollapsed(!collapsed)}
+          >
+            {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+          </button>
+        </div>
+        <div className="section-label">WORKSPACE</div>
+        <nav className="refined-nav" aria-label="Main navigation">
+          {nav.map((item, index) => {
+            const Icon = icons[index];
+            return (
+              <button
+                key={item}
+                className={'nav ' + (item === page ? 'active' : '')}
+                title={item}
+                aria-label={item}
+                aria-current={item === page ? 'page' : undefined}
+                onClick={() => {
+                  window.location.hash = pageRoutes[index];
+                  setPage(item);
+                  setMobileOpen(false);
+                  window.scrollTo({ top: 0, behavior: 'auto' });
+                }}
+              >
+                <Icon className="nav-icon" size={19} />
+                <span className="nav-label">{item}</span>
+              </button>
+            );
+          })}
+        </nav>
+        <div className="side-bottom">
+          <div className="side-health">
+            <span className="status">
+              <i className={health ? 'online' : ''} />
+              <span>{health ? 'Backend online' : healthError ? 'Health unavailable' : 'Checking backend'}</span>
+            </span>
+            <small>Read-only analysis<br />No CI success guarantee</small>
+          </div>
+          <a className="side-source" href="https://github.com/pb1803/edi5" target="_blank" rel="noreferrer">
+            <ExternalLink size={14} /><span>Project source</span>
+          </a>
+        </div>
+      </aside>
+
+      <main>
+        <div className="top">
+          <div className="top-breadcrumb">
+            <button
+              className="ui-icon-button mobile-toggle"
+              aria-label="Toggle navigation"
+              aria-expanded={mobileOpen}
+              onClick={() => setMobileOpen(!mobileOpen)}
+            >
+              <Menu size={20} />
+            </button>
+            <span>Workspace <b>/</b> {page}</span>
+          </div>
+          <div className="top-actions">
+            <div className="pill" aria-live="polite">
+              <Activity size={14} />
+              <span>
+                {health
+                  ? Object.entries(health.loaded).filter(([, loaded]) => loaded).map(([name]) => name).join(' · ') || 'No models loaded'
+                  : healthError ? 'Models unavailable' : 'Checking models'}
+              </span>
+            </div>
+            <button
+              className="ui-icon-button theme-toggle"
+              aria-label={'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' theme'}
+              title={'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' theme'}
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            >
+              <ThemeIcon size={18} />
+            </button>
+          </div>
+        </div>
+
+        <div hidden={page !== 'Repositories'}><HistoryWorkspace /></div>
+        {page === 'Single commit' && <RepositoryScanner />}
+        {page === 'Commit diff' && <CommitDiff />}
+        {page === 'Model research' && <Research />}
+        {page === 'CLI & integration' && <CLI />}
+
+        <footer>
+          <span>UnifyCI · powered by Preflight</span>
+          <span><a href="/health/models">Model health</a> · <a href="/docs">API</a></span>
+        </footer>
+      </main>
+    </div>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(<App />);

@@ -1,0 +1,97 @@
+name: Domain-adapted structural candidate experiment
+on:
+  workflow_dispatch:
+  push:
+    branches: [repo-intelligence]
+    paths: ['.github/workflows/domain-candidate-training.yml', 'scripts/train_domain_candidate.py', 'scripts/evaluate_actual_commits.py', 'tests/test_domain_candidate.py']
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+  actions: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {repo: openai/openai-agents-python, slug: agents, domain: ai, split: development}
+          - {repo: langchain-ai/langsmith-sdk, slug: langsmith, domain: ai, split: development}
+          - {repo: wevm/viem, slug: viem, domain: web3, split: development}
+          - {repo: wevm/wagmi, slug: wagmi, domain: web3, split: development}
+          - {repo: run-llama/llama_index, slug: llama-index, domain: ai, split: holdout}
+          - {repo: agno-agi/agno, slug: agno, domain: ai, split: holdout}
+          - {repo: ethers-io/ethers.js, slug: ethers, domain: web3, split: holdout}
+          - {repo: ethereumjs/ethereumjs-monorepo, slug: ethereumjs, domain: web3, split: holdout}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests==2.32.5 PyYAML==6.0.3
+      - run: python -m scripts.mine_ci_expansion --repos "${{ matrix.repo }}" --out /tmp/raw --limit 40 --scan-limit 140
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Extract numeric features and discard raw diffs
+        env:
+          DOMAIN: ${{ matrix.domain }}
+          SPLIT: ${{ matrix.split }}
+        run: |
+          python - <<'PY'
+          import json,hashlib,os
+          from pathlib import Path
+          from src.preflight.diffs import clean_diff,features
+          p=Path('/tmp/vectors.jsonl')
+          with p.open('w') as out:
+              for line in Path('/tmp/raw/records.jsonl').read_text().splitlines():
+                  r=json.loads(line);d=clean_diff(r['diff_text'])
+                  if not d.strip():continue
+                  out.write(json.dumps({'repo':r['repo'],'head_sha':r['head_sha'],'label':r['label'],'domain':os.environ['DOMAIN'],'split':os.environ['SPLIT'],'features':features(d),'diff_sha256':hashlib.sha256(d.encode()).hexdigest()})+'\n')
+          print('Accepted numeric rows:',len(p.read_text().splitlines()))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: domain-vectors-${{ matrix.slug }}
+          path: |
+            /tmp/vectors.jsonl
+            /tmp/raw/summary.json
+          retention-days: 90
+      - if: always()
+        run: rm -rf /tmp/raw
+  train:
+    needs: collect
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: domain-vectors-*
+          path: /tmp/new
+      - uses: actions/download-artifact@v4
+        with:
+          name: expanded-context-round3
+          run-id: 47520296959
+          github-token: ${{ github.token }}
+          path: /tmp/prior
+      - run: pip install -r requirements.txt
+      - run: python -m scripts.train_domain_candidate --new /tmp/new --prior /tmp/prior --out /tmp/candidate
+        env:
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: domain-candidate-evidence
+          path: /tmp/candidate/
+          retention-days: 90

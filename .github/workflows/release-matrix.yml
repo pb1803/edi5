@@ -1,0 +1,64 @@
+name: Cross-platform CLI and editor release verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [repo-intelligence]
+    paths: ['.github/workflows/release-matrix.yml', 'cli/**', 'vscode-extension/**']
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test and install CLI tarball
+        working-directory: cli
+        run: |
+          npm test
+          npm pack
+          npm install -g ./pb1803-preflight-0.6.1.tgz
+          test "$(preflight --version)" = 0.6.1
+      - name: Test actual Git hook lifecycle
+        run: |
+          set -eu
+          git init "$RUNNER_TEMP/preflight-hook-test"
+          cd "$RUNNER_TEMP/preflight-hook-test"
+          git config user.name 'Preflight test'
+          git config user.email 'test@example.invalid'
+          preflight init --local
+          preflight hook install
+          printf 'x = 1\n' > app.py
+          git add app.py
+          git commit -m 'Valid initial change'
+          printf 'token = "FAKE_TEST_SECRET_ONLY"\n' > app.py
+          git add app.py
+          if git commit -m 'Must be blocked'; then exit 1; fi
+          printf 'x = 2\n' > app.py
+          git add app.py
+          git commit -m 'Corrected change'
+          preflight hook uninstall
+          test ! -e .git/hooks/pre-commit
+      - name: Compile extension and exercise bundled CLI
+        working-directory: vscode-extension
+        run: npm install && npm test
+      - name: Build VSIX
+        if: runner.os == 'Linux'
+        working-directory: vscode-extension
+        run: npx --yes @vscode/vsce@3.6.0 package --no-dependencies --allow-missing-repository -o preflight-0.2.0.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preflight-release-${{ matrix.os }}
+          path: |
+            cli/pb1803-preflight-0.6.1.tgz
+            vscode-extension/preflight-0.2.0.vsix

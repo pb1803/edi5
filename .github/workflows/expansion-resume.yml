@@ -1,0 +1,83 @@
+name: Resume expanded dataset with GitHub rate-limit backoff
+on:
+  workflow_dispatch:
+  push:
+    branches: [repo-intelligence]
+    paths: ['.github/workflows/expansion-resume.yml']
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+  actions: read
+concurrency:
+  group: preflight-research-api
+  cancel-in-progress: false
+jobs:
+  resume:
+    runs-on: ubuntu-latest
+    timeout-minutes: 175
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - name: Respect exhausted installation quota before fetching prior artifacts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import os,time,requests
+          s=requests.Session();s.headers['Authorization']='Bearer '+os.environ['GITHUB_TOKEN']
+          for _ in range(2):
+              r=s.get('https://api.github.com/rate_limit',timeout=20);r.raise_for_status();d=r.json()['resources']['core']
+              if d['remaining']>=100:break
+              delay=max(1,d['reset']-time.time()+10)
+              if delay>3700:raise RuntimeError('Rate limit reset outside allowed window')
+              print('Respecting API reset interval:',round(delay),'seconds',flush=True);time.sleep(delay)
+          else:raise RuntimeError('API budget still unavailable')
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: expansion-v2-vectors-*
+          run-id: 48725113540
+          github-token: ${{ github.token }}
+          path: /tmp/new/round1
+      - uses: actions/download-artifact@v4
+        with:
+          name: expanded-context-round3
+          run-id: 47520296959
+          github-token: ${{ github.token }}
+          path: /tmp/prior
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: domain-vectors-*
+          run-id: 48723748820
+          github-token: ${{ github.token }}
+          path: /tmp/old
+      - name: Collect fixed remaining sources without re-fetching accepted heads
+        run: python -m scripts.collect_expansion_resume --existing /tmp/new/round1 --out /tmp/new/round2 --raw-root /tmp/raw --limit 60
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PREFLIGHT_RATE_WAIT_SECONDS: '6600'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: expansion-resumed-numeric-vectors
+          path: /tmp/new/
+          retention-days: 90
+      - if: always()
+        run: rm -rf /tmp/raw
+      - name: Fit and compare only if independent sample suffices
+        run: python -m scripts.train_expansion_v2 --new /tmp/new --old /tmp/old --prior /tmp/prior --out /tmp/candidate
+        env:
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: expansion-v2-resumed-evidence
+          path: /tmp/candidate/
+          retention-days: 90

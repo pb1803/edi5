@@ -1,0 +1,212 @@
+{
+  "available": true,
+  "split": "held-out test",
+  "run_id": "20261205T115913Z-03d04b40",
+  "device": "cuda",
+  "counts": {
+    "train": 2535,
+    "validation": 561,
+    "checkpoint_selection": 280,
+    "calibration": 281,
+    "test": 581
+  },
+  "models": {
+    "tfidf": {
+      "roc_auc": 0.715222335123627,
+      "average_precision": 0.27837797537494036,
+      "pr_auc": 0.2701968326356935,
+      "precision": 0.2916666666666667,
+      "recall": 0.3373493975903614,
+      "f1": 0.3128491620111732,
+      "confusion_matrix": [
+        [
+          430,
+          68
+        ],
+        [
+          55,
+          28
+        ]
+      ],
+      "brier": 0.12152925088768547,
+      "log_loss": 0.40998691980810265,
+      "threshold": 0.11002778481391881,
+      "latency_ms": {
+        "mean": 1.7765794715949115,
+        "p50": 1.3062069997431536,
+        "p95": 4.010204000223894,
+        "n": 581
+      },
+      "calibration_method": "platt",
+      "calibration_available": true,
+      "raw_brier": 0.182644299384255
+    },
+    "xgboost": {
+      "roc_auc": 0.5968089224367349,
+      "average_precision": 0.21061326922221613,
+      "pr_auc": 0.20457237767353675,
+      "precision": 0.22972972972972974,
+      "recall": 0.20481927710843373,
+      "f1": 0.21656050955414013,
+      "confusion_matrix": [
+        [
+          441,
+          57
+        ],
+        [
+          66,
+          17
+        ]
+      ],
+      "brier": 0.12436247133664007,
+      "log_loss": 0.42290977276081415,
+      "threshold": 0.10635006629362792,
+      "latency_ms": {
+        "mean": 2.656244469871973,
+        "p50": 1.2686949999078934,
+        "p95": 10.927497000011499,
+        "n": 581
+      },
+      "calibration_method": "platt",
+      "calibration_available": true,
+      "raw_brier": 0.22081176974123323
+    },
+    "codebert": {
+      "roc_auc": 0.6679972903662843,
+      "average_precision": 0.3101225412202412,
+      "pr_auc": 0.30112479883056864,
+      "precision": 0.30578512396694213,
+      "recall": 0.4457831325301205,
+      "f1": 0.3627450980392157,
+      "confusion_matrix": [
+        [
+          414,
+          84
+        ],
+        [
+          46,
+          37
+        ]
+      ],
+      "brier": 0.12488087300189474,
+      "log_loss": 0.4236957803471708,
+      "threshold": 0.09190356064031482,
+      "latency_ms": {
+        "mean": 118.69343710671284,
+        "p50": 95.52536300043357,
+        "p95": 242.47496699990734,
+        "n": 581
+      },
+      "calibration_method": "temperature",
+      "calibration_available": true,
+      "raw_brier": 0.13713001509686296
+    },
+    "hybrid": {
+      "roc_auc": 0.7157545846034741,
+      "average_precision": 0.28736905301422666,
+      "pr_auc": 0.2789002498405596,
+      "precision": 0.3076923076923077,
+      "recall": 0.3373493975903614,
+      "f1": 0.3218390804597701,
+      "confusion_matrix": [
+        [
+          435,
+          63
+        ],
+        [
+          55,
+          28
+        ]
+      ],
+      "brier": 0.12049988906332285,
+      "log_loss": 0.4127372533724539,
+      "threshold": 0.12263829495975677,
+      "latency_ms": {
+        "mean": 120.47001657830776,
+        "p50": 96.84987400032696,
+        "p95": 246.01122000012765,
+        "n": 581
+      },
+      "calibration_method": "temperature",
+      "calibration_available": true,
+      "raw_brier": 0.11910294197997023,
+      "latency_note": "sum of sequential component latencies; excludes HTTP and static analysis"
+    }
+  },
+  "selected_checkpoint": {
+    "loss": "weighted",
+    "epoch": 2,
+    "train_loss": 2.0688834471947235,
+    "validation_ap": 0.25092477644095457,
+    "validation_roc_auc": 0.610234337637494
+  },
+  "calibration_comparison": {
+    "tfidf": {
+      "selected": "platt",
+      "folds": 3,
+      "candidates": {
+        "identity": {
+          "oof_brier": 0.20548713340437016
+        },
+        "temperature": {
+          "oof_brier": 0.20283205286063766
+        },
+        "platt": {
+          "oof_brier": 0.07281947516957196
+        }
+      },
+      "oof_f1": 0.25
+    },
+    "xgboost": {
+      "selected": "platt",
+      "folds": 3,
+      "candidates": {
+        "identity": {
+          "oof_brier": 0.21325814254847061
+        },
+        "temperature": {
+          "oof_brier": 0.20046759216931492
+        },
+        "platt": {
+          "oof_brier": 0.07458499784198173
+        }
+      },
+      "oof_f1": 0.21739130434782608
+    },
+    "codebert": {
+      "selected": "temperature",
+      "folds": 3,
+      "candidates": {
+        "identity": {
+          "oof_brier": 0.07890196830562778
+        },
+        "temperature": {
+          "oof_brier": 0.07478907128937692
+        },
+        "platt": {
+          "oof_brier": 0.0748185348926679
+        }
+      },
+      "oof_f1": 0.18823529411764706
+    },
+    "hybrid": {
+      "selected": "temperature",
+      "folds": 3,
+      "candidates": {
+        "identity": {
+          "oof_brier": 0.09429895144586137
+        },
+        "temperature": {
+          "oof_brier": 0.0728200517816965
+        },
+        "platt": {
+          "oof_brier": 0.07297807142035331
+        }
+      },
+      "oof_f1": 0.25287356321839083
+    }
+  },
+  "skipped": {},
+  "latency_protocol": "warm single PR, preprocessing of cleaned diff already done, model scoring only; hybrid sums sequential component times",
+  "git_commit": "ffc2cf5e216e3383c1c3a92f2bc69faf1352ff45"
+}
