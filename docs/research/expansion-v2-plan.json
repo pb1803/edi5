@@ -1,0 +1,118 @@
+{
+  "protocol": "Predeclared public repository expansion v2; natural recent closed PR sample; exact-head completed CI labels. Fixed fresh holdout, never used for model or threshold selection.",
+  "prior_domain_run": 48723748820,
+  "prior_context_run": 47520296959,
+  "limit_per_repo": 100,
+  "scan_limit": 250,
+  "development_fpr_budget": 0.2,
+  "sources": [
+    {
+      "repo": "scikit-learn/scikit-learn",
+      "slug": "sklearn",
+      "domain": "ai",
+      "split": "development"
+    },
+    {
+      "repo": "pytorch/vision",
+      "slug": "vision",
+      "domain": "ai",
+      "split": "development"
+    },
+    {
+      "repo": "huggingface/accelerate",
+      "slug": "accelerate",
+      "domain": "ai",
+      "split": "development"
+    },
+    {
+      "repo": "huggingface/diffusers",
+      "slug": "diffusers",
+      "domain": "ai",
+      "split": "development"
+    },
+    {
+      "repo": "fastify/fastify",
+      "slug": "fastify",
+      "domain": "web",
+      "split": "development"
+    },
+    {
+      "repo": "expressjs/express",
+      "slug": "express",
+      "domain": "web",
+      "split": "development"
+    },
+    {
+      "repo": "prettier/prettier",
+      "slug": "prettier",
+      "domain": "web",
+      "split": "development"
+    },
+    {
+      "repo": "eslint/eslint",
+      "slug": "eslint",
+      "domain": "web",
+      "split": "development"
+    },
+    {
+      "repo": "OpenZeppelin/openzeppelin-upgrades",
+      "slug": "oz-upgrades",
+      "domain": "web3",
+      "split": "development"
+    },
+    {
+      "repo": "NomicFoundation/hardhat",
+      "slug": "hardhat",
+      "domain": "web3",
+      "split": "development"
+    },
+    {
+      "repo": "Uniswap/v3-core",
+      "slug": "uniswap",
+      "domain": "web3",
+      "split": "development"
+    },
+    {
+      "repo": "solana-labs/solana-web3.js",
+      "slug": "solana",
+      "domain": "web3",
+      "split": "development"
+    },
+    {
+      "repo": "keras-team/keras",
+      "slug": "keras",
+      "domain": "ai",
+      "split": "holdout"
+    },
+    {
+      "repo": "ray-project/ray",
+      "slug": "ray",
+      "domain": "ai",
+      "split": "holdout"
+    },
+    {
+      "repo": "nestjs/nest",
+      "slug": "nest",
+      "domain": "web",
+      "split": "holdout"
+    },
+    {
+      "repo": "vitest-dev/vitest",
+      "slug": "vitest",
+      "domain": "web",
+      "split": "holdout"
+    },
+    {
+      "repo": "bitcoinjs/bitcoinjs-lib",
+      "slug": "bitcoinjs",
+      "domain": "web3",
+      "split": "holdout"
+    },
+    {
+      "repo": "ChainSafe/lodestar",
+      "slug": "lodestar",
+      "domain": "web3",
+      "split": "holdout"
+    }
+  ]
+}
