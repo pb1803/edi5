@@ -21,3 +21,5 @@ Consent is stored in the local Git config (not tracked files). Server mode sends
 Optional hook refuses existing hooks/custom hooks paths; uninstall removes only managed content. `preflight check` gates new high static findings, not ML alerts alone. Exit 0 means completed without the selected gate; 1 high finding; 2 incomplete or error. No code execution, no guarantee of CI pass. Offline mode lacks trained models and full AST analysis.
 
 Exact unique content renames preserve existing direct findings. Git numstat recognizes exact renames. Frozen ML models continue to use the original reconstructed snapshot diff for comparability; their scores may still reflect rename churn.
+
+Development candidate adds `preflight doctor` (no source upload), explicit missing-parent errors, and a conservative possible-credential precheck before sending to the public academic server. This heuristic is not comprehensive secret detection. Review authorization and source contents independently.

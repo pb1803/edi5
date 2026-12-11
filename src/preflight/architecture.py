@@ -52,3 +52,20 @@ def architecture(snap):
         'complete':snap.complete,'indexed':len(files),'eligible':snap.eligible,'skipped':snap.skipped,
         'scope':'Observed imports, manifests and route-like decorators, not a runtime call graph. Unsupported files and dynamic dependencies are not represented.',
         'system':system_architecture(snap,graph)}
+
+
+def architecture_delta(base,head):
+    """Compare bounded source-evidenced route and component inventory across a window."""
+    a=base['system'];b=head['system']
+    def routes(x):return {(r['method'],r['path'],r['file']):r for r in x['routes']}
+    def nodes(x):return {n['id']:n for n in x['nodes']}
+    def edges(x):return {(e['source'],e['target'],e['kind']) for e in x['edges']}
+    ar,br=routes(a),routes(b);an,bn=nodes(a),nodes(b);ae,be=edges(a),edges(b)
+    complete=bool(base['complete'] and head['complete'])
+    return {'coverage_complete':complete,
+            'added_routes':[br[k] for k in sorted(br.keys()-ar.keys())][:80],
+            'removed_routes':[ar[k] for k in sorted(ar.keys()-br.keys())][:80] if complete else [],
+            'added_components':[bn[k]['label'] for k in sorted(bn.keys()-an.keys())],
+            'removed_components':[an[k]['label'] for k in sorted(an.keys()-bn.keys())] if complete else [],
+            'added_relationships':len(be-ae),'removed_relationships':len(ae-be) if complete else None,
+            'scope':'Static bounded inventory comparison from earliest base to latest head. Missing coverage cannot establish removals; group changes are not runtime changes.'}

@@ -41,6 +41,8 @@ def report(a,b):
         p=predict(diff,[])
         d['prediction']={k:p.get(k) for k in ('failure_probability','probability_calibrated','model_mode','calibration_method','alert_threshold','breakdown')}
         d['prediction']['scope']='reconstructed supported-file diff; not a repository-context model'
+        from src.preflight.model_provenance import current_provenance
+        d['prediction']['provenance']=current_provenance(p.get('model_mode','unknown'))
         from pathlib import Path
         from src.preflight.benchmark_models import scores
         try:d['tree_comparison']=scores(diff,Path(__file__).resolve().parents[1]/'docs')
@@ -161,7 +163,7 @@ class HistoryRequest(BaseModel):
 
 def history_result(payload:HistoryRequest,progress=None):
     from src.preflight.history import fetch_history,analyze_history
-    from src.preflight.architecture import architecture
+    from src.preflight.architecture import architecture,architecture_delta
     with lock:
         now=time.monotonic()
         while recent and recent[0]<now-60:recent.popleft()
@@ -173,9 +175,10 @@ def history_result(payload:HistoryRequest,progress=None):
             [p.model_dump() for p in payload.pinned] if payload.pinned is not None else None,progress=progress)
         result=analyze_history(pairs,report,progress=progress)
         if progress:progress('Building architecture and final report')
+        latest=architecture(pairs[-1][2]);earliest=architecture(pairs[0][1])
         return {'repository':repo,'head_sha':pairs[-1][0]['sha'],'metadata_source':source,
             'requested':requested,'analyzed':len(pairs),'history_fetch_error':fail,
-            'architecture':architecture(pairs[-1][2]),**result}
+            'architecture':latest,'architecture_changes':architecture_delta(earliest,latest),**result}
     except (ValueError,zipfile.BadZipFile) as exc:raise HTTPException(400,str(exc)) from exc
     except (requests.RequestException,TimeoutError) as exc:raise HTTPException(502,'GitHub history fetch failed or timed out.') from exc
     finally:slots.release()
@@ -260,11 +263,9 @@ def commit_diff(job_id:str,payload:DiffRequest):
         if old_path in base.inventory and old_path not in base.files or payload.path in head.inventory and payload.path not in head.files:
             raise ValueError('File not completely indexed')
         old=base.files.get(old_path);new=head.files.get(payload.path)
-        # Never render likely credential values, even if publicly visible.
-        def redact(text):
-            if text is None:return None
-            return '\n'.join('[possible credential redacted]' if SECRET.search(line) else line for line in text.splitlines())
-        return {**diff_rows(redact(old),redact(new)),'base_path':old_path,'head_path':payload.path}
+        # Do not display a file containing a likely secret (including multi-line keys).
+        if any(SECRET.search(t) for t in (old,new) if t is not None):raise ValueError('Possible credential present; interactive diff withheld')
+        return {**diff_rows(old,new),'base_path':old_path,'head_path':payload.path}
     except (ValueError,requests.RequestException,TimeoutError,zipfile.BadZipFile) as exc:raise HTTPException(422,'Interactive diff unavailable for this file or size; inspect GitHub commit.') from exc
     finally:slots.release()
 

@@ -46,3 +46,12 @@ def test_unknown_remote_url_does_not_get_fabricated_local_edge():
     a=architecture(s)['system']
     assert not a['requests']
     assert not any(e['kind']=='HTTP' for e in a['edges'])
+
+
+def test_architecture_delta_partial_scope_never_claims_removal():
+    from src.preflight.architecture import architecture,architecture_delta
+    from src.preflight.repository import snapshot
+    a=architecture(snapshot([('main.py','from fastapi import FastAPI\napp=FastAPI()\n@app.get("/x")\ndef x(): pass')]))
+    b=architecture(snapshot([],skipped={'file_size':1}))
+    r=architecture_delta(a,b)
+    assert not r['coverage_complete'] and r['removed_routes']==[] and r['removed_relationships'] is None
