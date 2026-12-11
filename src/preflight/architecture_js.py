@@ -1,7 +1,7 @@
 """Syntax-aware JS/TS extraction using tree-sitter with regex fallback."""
 from __future__ import annotations
 
-from functools import lru_cache
+from threading import local
 import re
 
 try:
@@ -16,17 +16,25 @@ HTTP_METHODS = {'get', 'post', 'put', 'patch', 'delete', 'options', 'head', 'all
 CLIENT_CALL_METHODS = {'get', 'post', 'put', 'patch', 'delete'}
 
 
-@lru_cache(maxsize=4)
+_parsers = local()
+
+
 def _parser(kind: str):
     if not TREE_SITTER_AVAILABLE:
         return None
+    cache = getattr(_parsers, 'cache', None)
+    if cache is None:
+        cache = _parsers.cache = {}
+    if kind in cache:
+        return cache[kind]
     if kind == 'ts':
         lang = tree_sitter.Language(_ts_ts.language_typescript())
     elif kind == 'tsx':
         lang = tree_sitter.Language(_ts_ts.language_tsx())
     else:
         lang = tree_sitter.Language(_ts_js.language())
-    return tree_sitter.Parser(lang)
+    cache[kind] = tree_sitter.Parser(lang)
+    return cache[kind]
 
 
 def _node_text(node, src: bytes) -> str:

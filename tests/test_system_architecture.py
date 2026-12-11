@@ -198,3 +198,13 @@ def test_bounded_performance_on_150_module_graph():
     assert elapsed<3.0
     assert len(a['nodes'])<=30
 
+
+
+def test_concurrent_js_parses_preserve_independent_source_evidence():
+    from concurrent.futures import ThreadPoolExecutor
+    from src.preflight.architecture_js import extract_js_module
+    def parse(i):
+        result=extract_js_module('client.ts', f'import {{ f }} from "./module{i}";\nexport function run() {{ return f(); }}')
+        return result['imports'][0]['target']
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert list(pool.map(parse,range(32)))==[f'./module{i}' for i in range(32)]

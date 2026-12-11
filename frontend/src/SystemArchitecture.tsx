@@ -919,6 +919,8 @@ export function SystemArchitectureView({
 
   React.useEffect(() => {
     setActiveLayers(new Set(system.layers.map((l) => l.id)));
+    setPick({});
+    setExportStatus('');
   }, [system]);
 
   const handleLayoutSnapshot = React.useCallback(
@@ -973,10 +975,11 @@ export function SystemArchitectureView({
     const url = URL.createObjectURL(svgBlob);
     const img = new Image();
     img.onload = () => {
-      const scale = 2;
+      // Bound raster memory even for unusually wide hierarchical graphs.
+      const scale = Math.min(2, 8192 / width, 8192 / height, Math.sqrt(16000000 / (width * height)));
       const canvas = document.createElement('canvas');
-      canvas.width = width * scale;
-      canvas.height = height * scale;
+      canvas.width = Math.max(1, Math.floor(width * scale));
+      canvas.height = Math.max(1, Math.floor(height * scale));
       const ctx = canvas.getContext('2d');
       if (ctx) {
         ctx.fillStyle = '#ffffff';
@@ -987,7 +990,7 @@ export function SystemArchitectureView({
           if (blob) {
             downloadBlob('preflight-architecture.png', blob);
             setExportStatus('Exported PNG');
-          }
+          } else setExportStatus('PNG export unavailable in this browser');
         }, 'image/png');
       }
       URL.revokeObjectURL(url);
@@ -1591,7 +1594,7 @@ export function SystemArchitectureView({
                     </summary>
                     {c.evidence.map((ev, j) => (
                       <div key={j}>
-                        <p>Imports {ev.target}</p>
+                        <p>{c.kind === 'file' ? 'Imports ' : ''}{ev.target}</p>
                         <Source
                           repo={repo}
                           sha={sha}
@@ -1604,8 +1607,7 @@ export function SystemArchitectureView({
                 ))
               ) : (
                 <p className="muted">
-                  No circular module or component dependencies detected in
-                  indexed source.
+                  No representative short cycles detected in the bounded static graph.
                 </p>
               )}
             </div>
@@ -1640,8 +1642,7 @@ export function SystemArchitectureView({
                 ))
               ) : (
                 <p className="muted">
-                  All local relative and package imports resolved within
-                  indexed files.
+                  No unresolved local references detected within the analyzed scope.
                 </p>
               )}
             </div>
@@ -1664,8 +1665,7 @@ export function SystemArchitectureView({
                 ))
               ) : (
                 <p className="muted">
-                  All indexed application components have at least one incoming
-                  or outgoing static connection.
+                  No isolated application components detected within the analyzed scope.
                 </p>
               )}
             </div>
@@ -1678,9 +1678,9 @@ export function SystemArchitectureView({
                 Python parser:{' '}
                 <code>{system.analysis?.parsers?.python || 'ast'}</code> · JS/TS
                 parser:{' '}
-                <code>{system.analysis?.parsers?.js_ts || 'tree-sitter'}</code>{' '}
+                <code>{system.analysis?.parsers?.js_ts || 'not recorded'}</code>{' '}
                 · Graph engine:{' '}
-                <code>{system.analysis?.graph_engine || 'networkx'}</code>
+                <code>{system.analysis?.graph_engine || 'not recorded'}</code>
               </p>
               <p className="muted">
                 Indexed file nodes:{' '}

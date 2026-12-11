@@ -429,12 +429,11 @@ def _analyze_cycles_and_disconnected(
             })
         if len(cycles) >= 15:
             break
-        if len(cycles) >= 15:
-            break
 
     cg = nx.DiGraph()
     cg_code = nx.DiGraph()
     node_by_id = {n['id']: n for n in nodes}
+    component_evidence = {}
     code_kinds = {'imports', 'calls', 'renders', 'registers routes', 'registers middleware'}
     for n in nodes:
         cg.add_node(n['id'])
@@ -444,6 +443,9 @@ def _analyze_cycles_and_disconnected(
             cg.add_edge(e['source'], e['target'])
             if e['kind'] in code_kinds:
                 cg_code.add_edge(e['source'], e['target'])
+                if e['evidence']:
+                    item = e['evidence'][0]
+                    component_evidence.setdefault((e['source'], e['target']), {'file':item['file'], 'line':item['line'], 'target':item['description']})
 
     for scc in sorted(nx.strongly_connected_components(cg_code), key=lambda s: (-len(s), sorted(s)[0])):
         if len(scc) < 2:
@@ -458,10 +460,8 @@ def _analyze_cycles_and_disconnected(
             cycles.append({
                 'kind': 'component', 'nodes': ordered,
                 'labels': [node_by_id[nid]['label'] for nid in ordered],
-                'length': len(ordered), 'evidence': [],
+                'length': len(ordered), 'evidence': [component_evidence[(u,v)] for u,v in zip(ordered,ordered[1:]+ordered[:1]) if (u,v) in component_evidence],
             })
-        if len(cycles) >= 25:
-            break
         if len(cycles) >= 25:
             break
 
