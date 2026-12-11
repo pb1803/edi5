@@ -9,8 +9,7 @@ import requests
 from src.preflight.github_snapshot import validate_repo,SHA
 
 DEFAULT_REPOS=['openai/swarm','openai/openai-agents-python','langchain-ai/langgraph','huggingface/transformers','paulmillr/noble-hashes','wevm/viem','vitejs/vite','pallets/click','pallets/itsdangerous','sindresorhus/ky','wevm/abitype']
-CI=re.compile(r'\b(test|tests|build|lint|typecheck|type.check|compile|integration|unit|pytest|ci|format|mypy|ruff|coverage|verify|check)\b',re.I)
-ADMIN=re.compile(r'\b(label|labels|cla|license agreement|stale|triage|review|dependabot|metadata|codeowners|preflight)\b',re.I)
+from src.preflight.ci_outcomes import CI,ADMIN,label_checks,label_workflow_runs
 
 class GitHub:
     def __init__(self):
@@ -35,28 +34,6 @@ class GitHub:
         raise ValueError('pagination cap reached')
 
 
-def label_checks(checks,sha):
-    selected={}
-    for c in checks:
-        if c.get('head_sha')!=sha:continue
-        name=c.get('name','');app=(c.get('app') or {}).get('slug','')
-        if not CI.search(name) or ADMIN.search(name):continue
-        key=(app,name);old=selected.get(key)
-        if old is None or int(c.get('id',0))>int(old.get('id',0)):selected[key]=c
-    if not selected:return None,[]
-    if any(c.get('status')!='completed' for c in selected.values()):return None,[]
-    relevant=[c for c in selected.values() if c.get('conclusion') not in ('skipped','neutral')]
-    if not relevant or any(c.get('conclusion') not in ('success','failure','timed_out') for c in relevant):return None,[]
-    return int(any(c['conclusion']!='success' for c in relevant)),[{'name':c['name'],'conclusion':c['conclusion'],'id':c['id']} for c in relevant]
-
-
-def label_workflow_runs(runs,sha):
-    """Fallback only when no substantive exact-head check runs exist."""
-    checks=[]
-    for r in runs:
-        if r.get('event') not in ('pull_request','push') or r.get('head_sha')!=sha:continue
-        checks.append({'id':r['id'],'head_sha':r['head_sha'],'name':r.get('name',''),'status':r.get('status'),'conclusion':r.get('conclusion'),'app':{'slug':'github-actions-workflow'}})
-    return label_checks(checks,sha)
 
 
 def mine(repos,out,limit=50,scan_limit=150,metadata_only=False):

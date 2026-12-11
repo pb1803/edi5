@@ -55,9 +55,9 @@ class ScanJobs:
                 self.update(job,'failed','Failed',error='Unable to start scan worker.')
                 raise
             return job
-    def update(self,job,status,phase,result=None,error=None):
+    def update(self,job,status,phase,result=None,error=None,cacheable=True):
         with closing(self.connect()) as c,c:
-            c.execute('UPDATE scans SET status=?,phase=?,updated=?,result=?,error=? WHERE id=?',(status,phase,time.time(),result,error,job))
+            c.execute('UPDATE scans SET status=?,phase=?,updated=?,result=?,error=?,cache_key=CASE WHEN ? THEN cache_key ELSE NULL END WHERE id=?',(status,phase,time.time(),result,error,cacheable,job))
     def work(self,job,run):
         def progress(phase):self.update(job,'running',phase[:180])
         try:
@@ -65,7 +65,7 @@ class ScanJobs:
             result=run(progress)
             blob=zlib.compress(json.dumps(result,ensure_ascii=False,allow_nan=False).encode())
             if len(blob)>MAX_RESULT:raise ValueError('Analysis report exceeds storage limit; reduce commit count.')
-            self.update(job,'completed','Completed',blob)
+            self.update(job,'completed','Completed',blob,cacheable=bool(result.get('current_complete') and not result.get('history_fetch_error') and result.get('requested')==result.get('analyzed')))
         except Exception as exc:
             detail=getattr(exc,'detail',None)
             # Only controlled API messages and bounded known errors; no traceback or source.

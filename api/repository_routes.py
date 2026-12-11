@@ -207,3 +207,71 @@ def get_job(job_id:str):
     result=scan_jobs().get(job_id)
     if result is None:raise HTTPException(404,'Scan expired or unavailable; start a new scan.')
     return result
+
+
+class ReviewRequest(BaseModel):
+    sha:str=Field(pattern=r'^[a-fA-F0-9]{40}$')
+    intent:str=Field(pattern=r'^(decision|fixes|tests|models)$')
+
+class DiffRequest(BaseModel):
+    sha:str=Field(pattern=r'^[a-fA-F0-9]{40}$')
+    path:str=Field(min_length=1,max_length=1024)
+
+def selected_commit(job_id,sha):
+    from api.scan_jobs import scan_jobs
+    job=scan_jobs().get(job_id)
+    if not job or job['status']!='completed':raise HTTPException(404,'Completed scan unavailable or expired')
+    result=job['result'];commit=next((c for c in result['commits'] if c['sha']==sha),None)
+    if commit is None:raise HTTPException(404,'Commit not present in this scan')
+    return result,commit
+
+@router.post('/jobs/{job_id}/assistant')
+def assistant_review(job_id:str,payload:ReviewRequest):
+    from src.preflight.developer_review import explain_commit
+    result,commit=selected_commit(job_id,payload.sha)
+    return explain_commit(result['repository'],commit,payload.intent)
+
+@router.get('/jobs/{job_id}/outcome/{sha}')
+def ci_outcome(job_id:str,sha:str):
+    from src.preflight.ci_outcomes import public_outcome
+    result,commit=selected_commit(job_id,sha)
+    if not slots.acquire(blocking=False):raise HTTPException(429,'Another public analysis is running.')
+    try:return public_outcome(result['repository'],commit['sha'])
+    except (ValueError,requests.RequestException,TimeoutError) as exc:raise HTTPException(502,'Public exact-head CI evidence unavailable; retry or inspect GitHub checks.') from exc
+    finally:slots.release()
+
+@router.post('/jobs/{job_id}/diff')
+def commit_diff(job_id:str,payload:DiffRequest):
+    from src.preflight.developer_review import diff_rows
+    from src.preflight.github_snapshot import request,MAX_ARCHIVE_BYTES
+    from src.preflight.repository import from_zip,safe_path,SECRET
+    result,commit=selected_commit(job_id,payload.sha)
+    if not safe_path(payload.path) or payload.path not in commit['report']['changed_files']:raise HTTPException(400,'Choose a supported changed file from this report')
+    old_path=next((x['from'] for x in commit['report'].get('renames',[]) if x['to']==payload.path),payload.path)
+    if not slots.acquire(blocking=False):raise HTTPException(429,'Another public analysis is running.')
+    try:
+        deadline=time.monotonic()+25;repo=result['repository']
+        with requests.Session() as session:
+            session.trust_env=False;session.headers.update({'User-Agent':'Preflight-public-diff'})
+            def archive(sha):
+                return from_zip(request(session,f'https://codeload.github.com/{repo}/zip/{sha}',MAX_ARCHIVE_BYTES,deadline))
+            base=archive(commit['base']) if commit['base'] else snapshot([])
+            head=archive(commit['sha'])
+        if old_path in base.inventory and old_path not in base.files or payload.path in head.inventory and payload.path not in head.files:
+            raise ValueError('File not completely indexed')
+        old=base.files.get(old_path);new=head.files.get(payload.path)
+        # Never render likely credential values, even if publicly visible.
+        def redact(text):
+            if text is None:return None
+            return '\n'.join('[possible credential redacted]' if SECRET.search(line) else line for line in text.splitlines())
+        return {**diff_rows(redact(old),redact(new)),'base_path':old_path,'head_path':payload.path}
+    except (ValueError,requests.RequestException,TimeoutError,zipfile.BadZipFile) as exc:raise HTTPException(422,'Interactive diff unavailable for this file or size; inspect GitHub commit.') from exc
+    finally:slots.release()
+
+
+@router.get('/domain-evaluation')
+def domain_evaluation():
+    import json
+    from pathlib import Path
+    try:return json.loads((Path(__file__).resolve().parents[1]/'docs/research/domain-external-evaluation.json').read_text())
+    except (OSError,ValueError):raise HTTPException(503,'Domain evaluation unavailable.')

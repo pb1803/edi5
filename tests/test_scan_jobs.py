@@ -6,7 +6,7 @@ def test_job_lifecycle_and_cache(tmp_path):
     try:
         def run(progress):
             progress('Downloading snapshots')
-            return {'head_sha':'a'*40,'analyzed':1}
+            return {'head_sha':'a'*40,'analyzed':1,'requested':1,'current_complete':True}
         job=jobs.submit('owner/repo',run,'immutable-release-key')
         for _ in range(100):
             r=jobs.get(job)

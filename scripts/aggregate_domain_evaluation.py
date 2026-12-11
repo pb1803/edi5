@@ -13,7 +13,8 @@ def aggregate(root):
             key=(row['repo'].lower(),row['head_sha']);digest=row['diff_sha256']
             if key in seen or digest in digests:continue
             seen.add(key);digests.add(digest);groups[domain].append(row)
-        sources[str(p.parent.name)]=report.get('skips',{})
+        source=next(x for x in p.parts if x.startswith('domain-'+domain+'-'))
+        sources[source]=report.get('skips',{})
     def summarize(rows):
         y=[r['label'] for r in rows]
         return {'n':len(y),'failures':sum(y),'always_pass':metrics(y,[False]*len(y)),
