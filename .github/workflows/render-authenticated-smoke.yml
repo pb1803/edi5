@@ -19,16 +19,28 @@ jobs:
           def req(path,body=None):
               q=urllib.request.Request(root+path,data=json.dumps(body).encode() if body is not None else None,headers={'Content-Type':'application/json'})
               with urllib.request.urlopen(q,timeout=90) as r:return json.load(r)
-          j=req('/api/repository/jobs',{'repository':'kalel-commits/TicketRush','head':'HEAD','limit':5})
-          print('Job:',j['id'])
-          for _ in range(90):
-              j=req('/api/repository/jobs/'+j['id'])
-              if j['status']=='failed':raise RuntimeError(j.get('error','scan failed'))
-              if j['status']=='completed':break
-              time.sleep(2)
-          else:raise RuntimeError('Job did not complete within test budget')
-          r=j['result']
-          print(json.dumps({'repository':r['repository'],'metadata_source':r['metadata_source'],'analyzed':r['analyzed'],'requested':r['requested'],'head_sha':r['head_sha'],'history_fetch_error':r.get('history_fetch_error'),'indexed':r['architecture']['indexed']},indent=2))
-          assert 1<=r['analyzed']==r['requested']<=5 and r['architecture']['indexed']>0 and not r.get('history_fetch_error')
-          assert r['metadata_source']=='GitHub API first-parent metadata'
+          def scan(repo):
+              j=req('/api/repository/jobs',{'repository':repo,'head':'HEAD','limit':5})
+              print('Job:',j['id'],repo)
+              for _ in range(90):
+                  j=req('/api/repository/jobs/'+j['id'])
+                  if j['status']=='failed':raise RuntimeError(j.get('error','scan failed'))
+                  if j['status']=='completed':break
+                  time.sleep(2)
+              else:raise RuntimeError('Job did not complete within test budget')
+              r=j['result']
+              print(json.dumps({'repository':r['repository'],'metadata_source':r['metadata_source'],'analyzed':r['analyzed'],'requested':r['requested'],'head_sha':r['head_sha'],'history_fetch_error':r.get('history_fetch_error'),'indexed':r['architecture']['indexed']},indent=2))
+              assert 1<=r['analyzed']==r['requested']<=5 and r['architecture']['indexed']>0 and not r.get('history_fetch_error')
+              assert r['metadata_source']=='GitHub API first-parent metadata'
+              return r
+          scan('kalel-commits/TicketRush')
+          for attempt in range(4):
+              try:
+                  r=scan('mad-codes7/FrameKart')
+                  assert r['architecture']['indexed']>=27
+                  break
+              except RuntimeError as e:
+                  if attempt==3 or 'exceeds scan limit' not in str(e):raise
+                  print('Previous live release still returning archive limit; retrying after deployment.')
+                  time.sleep(15)
           PY
