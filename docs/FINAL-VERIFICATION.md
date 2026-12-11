@@ -25,3 +25,11 @@ No claim of automatic future-push monitoring, GitHub OAuth, per-commit ground-tr
 ## Domain-adapted model experiment (11 December 2026)
 
 Successful run: https://github.com/pb1803/edi5/actions/runs/48723748820 . The complete measured summary is in [domain-candidate-evaluation.json](research/domain-candidate-evaluation.json). 593 development PRs from 19 repositories; 116 held-out PRs from three disjoint repositories, including 38 failures. RF selected on development average precision. Both candidates detect 34/38 failures, versus 4/38 for each frozen comparator. False-positive rates of 65.4% and 71.8% remain unacceptable for a standalone gate. Web3 holdout has only three failures. No production model changes; no external hybrid result is claimed. Candidate weights are workflow artifacts, not a published production release.
+
+
+## Expanded data and editor release (11 December 2026)
+
+- Initial expansion run: https://github.com/pb1803/edi5/actions/runs/48725113540 ; 265 numeric rows preserved before the installation API quota was exhausted; no fresh holdout, no training result. Resume plan is committed in research/expansion-v2-plan.json; resume workflow: https://github.com/pb1803/edi5/actions/runs/48726058881 .
+- Cross-platform CLI and extension integration tests succeeded on Windows, macOS and Linux: https://github.com/pb1803/edi5/actions/runs/48725493884 . CLI 0.6.1 tarballs and the Linux-built 0.2.0 VSIX are artifacts. This validates packaging and the bundled CLI integration, not an interactive extension-host session. No new npm publication claimed.
+- Candidate browser test and Docker smoke passed for 06d046e: https://github.com/pb1803/edi5/actions/runs/48725493795 and https://github.com/pb1803/edi5/actions/runs/48725493769 .
+- The external frozen hybrid evaluator is implemented; see [external hybrid procedure](EXTERNAL-HYBRID.md). The checkpoint remains private and requires a network-enabled local/GPU runtime; new external scores are not yet measured.
