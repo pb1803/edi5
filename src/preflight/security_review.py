@@ -20,11 +20,11 @@ RULES={
 SOL=[('solidity-tx-origin',r'\btx\s*\.\s*origin\b'),('solidity-delegatecall',r'\.\s*delegatecall\s*\('),('solidity-selfdestruct',r'\bselfdestruct\s*\(')]
 EVENT=r'\$\{\{\s*github\.event\.(?:pull_request\.(?:title|body|head\.ref)|issue\.(?:title|body)|comment\.body|head_commit\.message)[^}]*\}\}'
 ACTION=r'^\s*-\s*uses:\s*["\x27]?([^@\s"\x27]+)@([^ #"\x27]+)'
-def inspect(snap):
-    findings=[]
+def inspect(snap,identity_paths=None):
+    identity_paths=identity_paths or {};findings=[]
     def add(path,line,rule,identity):
         severity,message,fix=RULES[rule]
-        fp=hashlib.sha256(repr((path,rule,identity)).encode()).hexdigest()[:24]
+        fp=hashlib.sha256(repr((identity_paths.get(path,path),rule,identity)).encode()).hexdigest()[:24]
         findings.append(dict(file=path,line=line,rule=rule,severity=severity,stage='security',message=message,fix=fix,fingerprint=fp))
     for path,text in snap.files.items():
         if path.endswith(('.py','.pyi')):
@@ -75,14 +75,16 @@ def inspect(snap):
     return findings
 
 def compare_security(base,head):
-    old=inspect(base);new=inspect(head)
-    counts=Counter(f['fingerprint'] for f in old);introduced=[];existing=[]
+    from .repository import exact_renames
+    old=inspect(base);new=inspect(head);renames=exact_renames(base,head)
+    matched=inspect(base,renames) if renames else old
+    counts=Counter(f['fingerprint'] for f in matched);introduced=[];existing=[]
     for f in new:
         k=f['fingerprint']
         if counts[k]:counts[k]-=1;existing.append(f)
         elif f['file'] in base.files or f['file'] not in base.inventory:introduced.append(f)
     resolved=[]
-    for f in old:
-        k=f['fingerprint']
+    for f,alias in zip(old,matched):
+        k=alias['fingerprint']
         if counts[k] and (f['file'] in head.files or f['file'] not in head.inventory):counts[k]-=1;resolved.append(f)
     return {'introduced':introduced,'pre_existing':existing,'resolved':resolved,'scope':'Independent static review hints; no exploitability or vulnerability-database verification. Not inputs to the existing version-1 context model.'}

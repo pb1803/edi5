@@ -38,7 +38,7 @@ export function formatReport(r,{color=false,verbose=true}={}){
  write('Target: '+(r.git?.head==='STAGED_INDEX'?'Staged Git index':clean(r.git?.head?.slice(0,12)||'selected changes'))+'  |  Base: '+clean(r.git?.base?.slice(0,12)||'initial/unknown'));
  section('CHANGES');
  if(changes){write('Files: '+changes.files+'  |  +'+changes.added+' / -'+changes.deleted+' lines'+(changes.binary?'  |  '+changes.binary+' binary file(s)':''));
- for(const f of changes.entries.slice(0,verbose?15:5))write('  '+(f.added===null?'[binary]':('+'+f.added+' / -'+f.deleted).padEnd(15))+' '+clean(f.file));
+ for(const f of changes.entries.slice(0,verbose?15:5))write('  '+(f.added===null?'[binary]':('+'+f.added+' / -'+f.deleted).padEnd(15))+' '+clean(f.from?f.from+' -> '+f.file:f.file));
  if(changes.files>(verbose?15:5))write('  ... '+(changes.files-(verbose?15:5))+' more changed files');}
  if(!diff){write('Supported changed: '+r.changed_count+'  |  Potentially impacted: '+r.impacted_count);write('Indexed: '+r.coverage.head.indexed+'/'+r.coverage.head.eligible+' supported files (head); '+r.coverage.base.indexed+'/'+r.coverage.base.eligible+' (base)');if(incomplete)write('Skipped: '+clean(JSON.stringify({base:r.coverage.base.skipped,head:r.coverage.head.skipped})));}
  section('CI FAILURE ESTIMATE');

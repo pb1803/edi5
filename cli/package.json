@@ -1,6 +1,6 @@
 {
   "name": "@pb1803/preflight",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Read-only staged Git commit intelligence and optional calibrated CI risk prediction",
   "type": "module",
   "bin": {

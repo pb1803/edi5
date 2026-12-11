@@ -23,3 +23,6 @@ test('diff-only server receives exact staged patch and not unstaged edits',async
     retryDelay: 200
 })}
 });
+
+
+test('exact Git rename reports zero line churn and preserves local finding',()=>{const cwd=fs.mkdtempSync(path.join(os.tmpdir(),'preflight-rename-'));try{git(cwd,'init');git(cwd,'config','user.name','Test');git(cwd,'config','user.email','test@example.invalid');fs.writeFileSync(path.join(cwd,'a.py'),'eval("x")\n');git(cwd,'add','.');git(cwd,'commit','-m','base');git(cwd,'mv','a.py','b.py');const r=run(cwd,process.execPath,[cli,'scan','--json']);assert.equal(r.status,0,r.stderr);const d=JSON.parse(r.stdout);assert.deepEqual(d.renames,[{from:'a.py',to:'b.py'}]);assert.equal(d.changes.files,1);assert.equal(d.changes.added+d.changes.deleted,0);assert.equal(d.changes.entries[0].from,'a.py');assert.equal(d.counts.introduced,0);assert.equal(d.counts.pre_existing,1);assert.equal(d.counts.resolved,0)}finally{fs.rmSync(cwd,{recursive:true,force:true})}})

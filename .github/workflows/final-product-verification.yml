@@ -21,7 +21,7 @@ jobs:
           npm test
           npm pack --pack-destination "$RUNNER_TEMP"
           npm install -g "$RUNNER_TEMP"/pb1803-preflight-*.tgz
-          test "$(preflight --version)" = 0.6.0
+          test "$(preflight --version)" = 0.6.1
           npm pack --dry-run
       - name: Check managed hook on real disposable Git repo
         run: |
@@ -46,7 +46,7 @@ jobs:
       - name: Package artifact
         uses: actions/upload-artifact@v4
         with:
-          name: release-cli-0.6.0
+          name: release-cli-0.6.1
           path: ${{ runner.temp }}/pb1803-preflight-*.tgz
   deployed:
     runs-on: ubuntu-latest

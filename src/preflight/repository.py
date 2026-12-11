@@ -194,10 +194,24 @@ def _external_declarations(files,trees,refs,edges):
     return result
 
 
-def inspect(snap):
+def exact_renames(base,head):
+    """Unambiguous identical-content, same-extension moves in complete snapshots.
+    Copies, ambiguous identical files and edited moves are deliberately not inferred.
+    """
+    if not (base.complete and head.complete):return {}
+    removed=defaultdict(list);added=defaultdict(list)
+    for path in base.files.keys()-head.inventory.keys():
+        removed[(PurePosixPath(path).suffix,hashlib.sha256(base.files[path].encode()).hexdigest())].append(path)
+    for path in head.files.keys()-base.inventory.keys():
+        added[(PurePosixPath(path).suffix,hashlib.sha256(head.files[path].encode()).hexdigest())].append(path)
+    return {a[0]:added[key][0] for key,a in removed.items() if len(a)==1 and len(added.get(key,[]))==1}
+
+
+def inspect(snap,identity_paths=None):
+    identity_paths=identity_paths or {}
     files=snap.files; modules=_modules(files); edges=set(); refs={}; symbols={}; findings=[]; dedup=set(); trees={}
     def add(path,line,rule,severity,stage,message,fix,key=None):
-        fp=hashlib.sha256(json.dumps([path,rule,key or message],ensure_ascii=False).encode()).hexdigest()[:24]
+        fp=hashlib.sha256(json.dumps([identity_paths.get(path,path),rule,key or message],ensure_ascii=False).encode()).hexdigest()[:24]
         # Line movement does not create a new finding; multiple occurrences use Counter matching.
         marker=(path,line,rule,fp)
         if marker in dedup:return
@@ -314,14 +328,17 @@ def compare(base,head):
         for target in sorted(graph[p]):
             if target in visited:continue
             visited.add(target);chain=route+[target];impacts.append({'file':target,'via':chain,'test':bool(re.search(r'(^|/)(tests?|__tests__)(/|$)|(?:^|/)test_|\.test\.',target))});queue.append((target,chain))
-    old=Counter(f['fingerprint'] for f in a['findings']);new=[];existing=[]
+    renames=exact_renames(base,head)
+    old_findings=inspect(base,renames)['findings'] if renames else a['findings']
+    old=Counter(f['fingerprint'] for f in old_findings);new=[];existing=[]
     for f in b['findings']:
         k=f['fingerprint']
         if old[k]:existing.append(f);old[k]-=1
         else:new.append(f)
     resolved=[]
-    for f in a['findings']:
-        if old[f['fingerprint']]:resolved.append(f);old[f['fingerprint']]-=1
+    for original,matched in zip(a['findings'],old_findings):
+        k=matched['fingerprint']
+        if old[k]:resolved.append(original);old[k]-=1
     new.extend(new_extra)
     # A finding in an uncovered file is not proven resolved; partial scans are explicitly provisional.
     if not (base.complete and head.complete):
@@ -331,7 +348,7 @@ def compare(base,head):
     severity=Counter(f['severity'] for f in new)
     # Aggregate static priority, not a calibrated CI failure probability.
     level='High' if severity['high'] else 'Medium' if severity['medium'] else 'Low' if severity['low'] else 'No new findings'
-    return {'coverage':{'base':{'indexed':len(base.files),'eligible':base.eligible,'skipped':base.skipped},'head':{'indexed':len(head.files),'eligible':head.eligible,'skipped':head.skipped},'complete_supported_scope':base.complete and head.complete},'changed_files':changed[:300],'changed_count':len(changed),'impact_paths':impacts[:300],'impacted_count':len(impacts),'dependency_edges':len(b['edges']),'edges':[{'dependency':x,'consumer':y} for x,y in sorted(b['edges'])[:600]],'introduced':new[:200],'pre_existing':existing[:200],'resolved':resolved[:200],'counts':{'introduced':len(new),'pre_existing':len(existing),'resolved':len(resolved)},'stage_counts':dict(stats),'severity_counts':dict(severity),'static_risk':level,'limitations':['Static findings are advisory, not proof of CI failure or security exploit.','Python AST and approximate JS/TS relative imports; dynamic imports, type checking, external dependency vulnerabilities and Solidity semantics are not covered.','Impact paths identify possible dependents, not guaranteed breakage.','Only supported files within explicit scan limits are indexed.']}
+    return {'coverage':{'base':{'indexed':len(base.files),'eligible':base.eligible,'skipped':base.skipped},'head':{'indexed':len(head.files),'eligible':head.eligible,'skipped':head.skipped},'complete_supported_scope':base.complete and head.complete},'renames':[{'from':x,'to':y} for x,y in sorted(renames.items())],'changed_files':changed[:300],'changed_count':len(changed),'impact_paths':impacts[:300],'impacted_count':len(impacts),'dependency_edges':len(b['edges']),'edges':[{'dependency':x,'consumer':y} for x,y in sorted(b['edges'])[:600]],'introduced':new[:200],'pre_existing':existing[:200],'resolved':resolved[:200],'counts':{'introduced':len(new),'pre_existing':len(existing),'resolved':len(resolved)},'stage_counts':dict(stats),'severity_counts':dict(severity),'static_risk':level,'limitations':['Static findings are advisory, not proof of CI failure or security exploit.','Python AST and approximate JS/TS relative imports; dynamic imports, type checking, external dependency vulnerabilities and Solidity semantics are not covered.','Impact paths identify possible dependents, not guaranteed breakage.','Only supported files within explicit scan limits are indexed.']}
 
 
 def diff_for(base,head,limit=300_000):

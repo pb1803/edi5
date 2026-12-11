@@ -82,6 +82,17 @@ def analyze_history(pairs,report_fn):
     for row,b,h in pairs:
         r=report_fn(b,h);complete=r['coverage']['complete_supported_scope']
         now=direct(h);new_f=r['introduced']+r['security_review']['introduced']
+        # Carry exact-move direct findings without inventing a resolution/reintroduction.
+        moves={x['from']:x['to'] for x in r.get('renames',[])}
+        if moves and complete:
+            before=inspect(b)['findings']+security_inspect(b)
+            aliases=inspect(b,moves)['findings']+security_inspect(b,moves)
+            for f,alias in zip(before,aliases):
+                if f['file'] not in moves:continue
+                old_key=finding_key(f)
+                new_key=(moves[f['file']],alias['rule'],alias['fingerprint'])
+                if old_key in active and new_key in now and new_key not in active:
+                    active[new_key]={**active.pop(old_key),'finding':now[new_key]}
         # Cross-file regressions are comparative, so their original known-good
         # snapshot remains the evidence until the broken relationship is restored.
         for f in new_f:

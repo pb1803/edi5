@@ -74,3 +74,36 @@ def test_context_feature_contract():
     v=vector('+def g():',r);assert len(v)==len(NAMES)==20 and v[NAMES.index('introduced_build')]==1 and v[NAMES.index('transitive_impacted_files')]==1
     r['coverage']['complete_supported_scope']=False
     with pytest.raises(ValueError):vector('+x',r)
+
+
+def test_exact_rename_preserves_findings_but_not_broken_import():
+    code='def run():\n    try:\n        pass\n    except:\n        pass\n'
+    a={'runner.py':code,'main.py':'from runner import run\n'}
+    b={'browser.py':code,'main.py':a['main.py']}
+    r=pair(a,b)
+    assert r['renames']==[{'from':'runner.py','to':'browser.py'}]
+    assert [f['rule'] for f in r['introduced']]==['removed-local-module']
+    assert [f['rule'] for f in r['pre_existing']]==['bare-except']
+    assert not r['resolved']
+    fixed=pair(a,{**b,'main.py':'from browser import run\n'})
+    assert not fixed['introduced'] and not fixed['resolved']
+    # Preserve original reconstructed diff representation for frozen models.
+    assert '-def run():' in diff_for(snapshot(a.items()),snapshot(b.items()))
+
+
+def test_ambiguous_renames_are_not_guessed():
+    r=pair({'a.py':'x=1','b.py':'x=1'},{'c.py':'x=1','d.py':'x=1'})
+    assert r['renames']==[]
+
+
+def test_moved_security_and_history_identity():
+    from api.repository_routes import report
+    from src.preflight.history import analyze_history
+    from src.preflight.security_review import compare_security
+    code='import pickle\ndef f():\n    try:\n        return pickle.loads(b"x")\n    except:\n        pass\n'
+    a=snapshot([('a.py',code)]);b=snapshot([('b.py',code)])
+    s=compare_security(a,b)
+    assert not s['introduced'] and not s['resolved'] and s['pre_existing'][0]['file']=='b.py'
+    h=analyze_history([({'sha':'a'*40,'base':'b'*40},a,b)],report)
+    assert not h['commits'][0]['new_issues'] and not h['resolved_issues']
+    assert len(h['active_issues'])==2 and all(x['finding']['file']=='b.py' for x in h['active_issues'])
