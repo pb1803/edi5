@@ -78,7 +78,12 @@ jobs:
             await page.getByRole('button',{name:'System architecture',exact:true}).click();
             await page.getByRole('heading',{name:'How this application is connected'}).waitFor();
             assert(await page.locator('.react-flow__node').count()>2);
-            await page.locator('.react-flow__node').first().click();
+            const graphNode=page.locator('.react-flow__node:not([data-id^="layer-"])').first();
+            const componentId=await graphNode.getAttribute('data-id');
+            const componentName=await graphNode.locator('.arch-node-label strong').innerText();
+            await graphNode.click();
+            assert.equal(await page.getByLabel('Inspect component').inputValue(),componentId);
+            await page.locator('.arch-inspector').getByRole('heading',{name:componentName,exact:true}).waitFor();
             await page.getByRole('tab',{name:'API contracts'}).click();
             await page.getByRole('textbox',{name:'Search API contracts'}).fill('/run-tests');
             assert(await page.getByText('/run-tests',{exact:true}).count()>0);
@@ -89,6 +94,7 @@ jobs:
             await (await download).saveAs(process.env.RUNNER_TEMP+'/preflight-commit-history.csv');
             await page.getByRole('button',{name:'Model research',exact:true}).click();
             await page.getByRole('heading',{name:'Independent real-world comparison',exact:true}).waitFor({timeout:60000});
+            await page.getByRole('heading',{name:'Domain-adapted structural candidates',exact:true}).waitFor({timeout:60000});
             await page.getByRole('tab',{name:'Training & benchmarks'}).click();
             await page.getByRole('heading',{name:'Random Forest vs. XGBoost',exact:true}).waitFor({timeout:60000});
             await page.getByRole('button',{name:'CLI & integration',exact:true}).click();
