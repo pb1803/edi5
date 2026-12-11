@@ -1,0 +1,76 @@
+name: AI and Web3 independent CI evaluation
+on:
+  workflow_dispatch:
+  push:
+    branches: [repo-intelligence]
+    paths: ['.github/workflows/domain-ci-evaluation.yml']
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+  actions: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {repo: pydantic/pydantic-ai, slug: pydantic-ai, domain: ai}
+          - {repo: huggingface/smolagents, slug: smolagents, domain: ai}
+          - {repo: langchain-ai/langgraph, slug: langgraph, domain: ai}
+          - {repo: eth-infinitism/account-abstraction, slug: account-abstraction, domain: web3}
+          - {repo: foundry-rs/forge-std, slug: forge-std, domain: web3}
+          - {repo: OpenZeppelin/openzeppelin-contracts, slug: openzeppelin-contracts, domain: web3}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - name: Mine naturally occurring closed PR outcomes
+        run: python -m scripts.mine_ci_expansion --repos "${{ matrix.repo }}" --out /tmp/raw --limit 25 --scan-limit 100
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Score frozen deployed models without fitting or source execution
+        run: python -m scripts.evaluate_actual_commits --records /tmp/raw/records.jsonl --out /tmp/evaluation --diff-only-evaluation
+        env:
+          PREFLIGHT_ARTIFACT_DIR: demo-models
+          PREFLIGHT_ENABLE_LLM: '0'
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: domain-${{ matrix.domain }}-${{ matrix.slug }}
+          path: |
+            /tmp/raw/summary.json
+            /tmp/evaluation/actual-commit-evaluation.json
+          retention-days: 90
+      - if: always()
+        run: rm -rf /tmp/raw
+  aggregate:
+    needs: evaluate
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: domain-*
+          path: /tmp/domains
+      - run: pip install -r requirements.txt
+      - name: Pool deduplicated external outcomes by domain
+        run: python -m scripts.aggregate_domain_evaluation --root /tmp/domains --out /tmp/domain-evaluation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: domain-external-evaluation
+          path: /tmp/domain-evaluation.json
+          retention-days: 90

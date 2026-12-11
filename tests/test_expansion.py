@@ -18,3 +18,11 @@ def test_workflow_labels_require_exact_head_and_ci_event():
     assert label_workflow_runs([r(1),r(2,head='b'*40,conclusion='failure'),r(3,event='schedule',conclusion='failure')],sha)[0]==0
     assert label_workflow_runs([r(1,conclusion='failure')],sha)[0]==1
     assert label_workflow_runs([r(1,conclusion='cancelled')],sha)[0] is None
+
+
+def test_preflight_predictions_are_not_ground_truth():
+    sha='a'*40
+    def check(i,name,outcome):
+        return {'id':i,'name':name,'conclusion':outcome,'head_sha':sha,'status':'completed','app':{'slug':'github-actions'}}
+    assert label_checks([check(1,'Preflight CI Risk Analysis','failure'),check(2,'unit tests','success')],sha)[0]==0
+    assert label_checks([check(1,'Preflight CI Risk Analysis','failure')],sha)[0] is None

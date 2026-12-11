@@ -1,0 +1,92 @@
+name: Preflight public pull request review
+on:
+  workflow_call:
+    inputs:
+      base_sha:
+        required: true
+        type: string
+      head_sha:
+        required: true
+        type: string
+      send_public_source:
+        description: Explicitly authorize public, non-confidential source transmission to the academic backend
+        type: boolean
+        default: false
+      block_high:
+        description: Fail the job on new high-severity findings; incomplete scans always fail
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.base_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned published Preflight CLI outside the repository
+        run: npm install --prefix "$RUNNER_TEMP/preflight-tool" --ignore-scripts --no-audit --no-fund @pb1803/preflight@0.6.0
+      - name: Analyze immutable Git objects only
+        id: review
+        env:
+          BASE: ${{ inputs.base_sha }}
+          HEAD: ${{ inputs.head_sha }}
+          SEND_PUBLIC: ${{ inputs.send_public_source }}
+          VISIBILITY: ${{ github.event.repository.visibility }}
+          BLOCK_HIGH: ${{ inputs.block_high }}
+        run: |
+          set -eu
+          [[ "$BASE" =~ ^[0-9a-fA-F]{40}$ && "$HEAD" =~ ^[0-9a-fA-F]{40}$ ]]
+          git cat-file -e "$BASE^{commit}"
+          git cat-file -e "$HEAD^{commit}"
+          MERGE_BASE=$(git merge-base "$BASE" "$HEAD")
+          args=(check --json --head "$HEAD" --base "$MERGE_BASE")
+          if [ "$BLOCK_HIGH" != true ]; then args[0]=scan; fi
+          if [ "$SEND_PUBLIC" = true ]; then
+            test "$VISIBILITY" = public || { echo 'Remote source transmission is only allowed for public repositories.'; exit 2; }
+            args+=(--api https://preflight-repository-intelligence.onrender.com --send-source)
+          else
+            args+=(--local)
+          fi
+          set +e
+          node "$RUNNER_TEMP/preflight-tool/node_modules/@pb1803/preflight/bin/preflight.mjs" "${args[@]}" > "$RUNNER_TEMP/preflight-report.json"
+          rc=$?
+          set -e
+          printf 'exit_code=%s\n' "$rc" >> "$GITHUB_OUTPUT"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          try:
+              r=json.loads(Path(os.environ['RUNNER_TEMP'],'preflight-report.json').read_text())
+          except (OSError,ValueError):
+              r={}
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('## Preflight review\n')
+              if not r: f.write('Scan unavailable. Inspect job logs.\n')
+              else:
+                  f.write(f"Supported scope complete: {r.get('coverage',{}).get('complete_supported_scope')}\n\n")
+                  p=r.get('prediction') or {}
+                  f.write(f"Calibrated CI failure estimate: {p.get('failure_probability') if p.get('probability_calibrated') else 'Unavailable'}\n\n")
+                  f.write(f"New findings: {r.get('counts',{}).get('introduced','Unknown')}\n")
+                  f.write('ML alerts are advisory; run normal tests. No repository code executed by Preflight.\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preflight-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/preflight-report.json
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Enforce selected gate
+        if: always()
+        env:
+          RC: ${{ steps.review.outputs.exit_code }}
+        run: |
+          case "$RC" in 0) exit 0;; 1) exit 1;; *) echo 'Analysis incomplete or failed'; exit 2;; esac
