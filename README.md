@@ -1,13 +1,13 @@
-# Preflight
+# UnifyCI
 **AI-powered predictive CI/CD failure detection and repository intelligence**
 
-Preflight is a research-backed developer tool for reviewing actual Git changes before committing and inspecting recent public GitHub commit history. No repository source is executed.
+UnifyCI is a research-backed developer intelligence platform; its Preflight CLI is a tool for reviewing actual Git changes before committing and inspecting recent public GitHub commit history. No repository source is executed.
 
 [Live application](https://preflight-repository-intelligence.onrender.com) · [API reference](https://preflight-repository-intelligence.onrender.com/docs) · [npm package](https://www.npmjs.com/package/@pb1803/preflight) · [CLI source](cli)
 
 ## Web workflow
 
-Connect a public repository and choose 1, 3, 5 or 10 first-parent commits. Preflight fetches bounded immutable snapshots and compares each commit against its parent. The dashboard shows actual model estimates, introduced and resolved findings, current tracked issues, changed files, impact chains and an architecture derived from indexed imports, manifests and route-like decorators. Manual refresh, JSON/CSV exports and browser print/PDF are supported.
+Connect a public repository and choose 1, 3, 5 or 10 first-parent commits. Preflight fetches bounded immutable snapshots and compares each commit against its parent. The dashboard shows actual model estimates, introduced and resolved findings, current tracked issues, changed files, impact chains and an architecture derived from indexed imports, manifests and route-like decorators. Manual refresh, JSON/CSV exports and browser print/PDF are supported. The architecture studio additionally offers JSON/SVG/PNG exports, source-linked diagnostics and layered or hierarchical graph layouts. Light and dark themes are persisted locally. Asset-heavy public repositories use a bounded source-only fallback when archive downloads exceed the limit.
 
 Current tracked issues include direct head findings and comparative regressions discovered within the selected window. Older comparative issues can be unknown; incomplete scans never prove a finding resolved. The architecture studio builds a layered source-evidenced model: frontend groups, literal HTTP requests matched to backend routes (including supported router prefixes), imported service calls in request handlers, storage/model client imports and external integration hints. React Flow provides a zoomable/pannable diagram and source evidence inspector; Radix tabs expose searchable API contracts and evidence inventory. A bounded auxiliary HTML reader does not change the ML scan scope. No extra LLM is loaded, no repository source is executed, and the result is not a runtime trace or proof of deployed services. GitHub rate limits may require browser metadata fallback; pinned pairs supplied by a client are explicitly labeled as not independently ancestry-verified. Public repositories only; no OAuth/webhook monitoring or guaranteed all-language coverage.
 
@@ -46,7 +46,7 @@ Use `preflight scan --verbose` for full details, `--json` for machine output, `p
 
 ## VS Code and CI/CD
 
-Install the candidate VSIX from the [verified cross-platform release artifacts](https://github.com/pb1803/edi5/actions/runs/48726602397). Use the editor command **Preflight: Review Staged Changes (Offline)** in a trusted Git workspace. The bundled CLI works without source upload; server review requires explicit consent. [Actual editor-host verification](https://github.com/pb1803/edi5/actions/runs/48726602324). Use the [reusable CI workflow](docs/CI-INTEGRATION.md) for pull-request checks. Normal build and test jobs remain required.
+Install the candidate VSIX from the [verified cross-platform release artifacts](https://github.com/pb1803/edi5/actions/runs/48740057539). Use the editor command **Preflight: Review Staged Changes (Offline)** in a trusted Git workspace. The bundled CLI works without source upload; server review requires explicit consent. [Actual editor-host verification](https://github.com/pb1803/edi5/actions/runs/48740057521). Use the [reusable CI workflow](docs/CI-INTEGRATION.md) for pull-request checks. Normal build and test jobs remain required.
 
 ## Models and evaluation
 
@@ -59,8 +59,8 @@ The historical dataset has 2,535 training, 561 validation and 581 test PRs. Rand
 - [Training parameters and ensemble weights](docs/research/model-selection.json)
 - [Independent AI/Web3 evaluation](docs/research/domain-external-evaluation.json)
 - [Domain-adapted RF/XGB candidate evaluation](docs/research/domain-candidate-evaluation.json)
-- [Expanded corpus plan](docs/research/expansion-v2-plan.json) — research-only, partial collection; no new scores claimed
-- [Frozen external hybrid procedure](docs/EXTERNAL-HYBRID.md)
+- [Expanded corpus evaluation](docs/research/expansion-v2-evaluation.json) — 1,048 development records; 246 independent holdout records; research-only, not promoted
+- [Frozen external hybrid procedure](docs/EXTERNAL-HYBRID.md) and [completed results](docs/research/external-hybrid-evaluation.md)
 - [Final verification checklist](docs/FINAL-VERIFICATION.md)
 
 Independent evaluation detected only 2 of 12 failures with RF and 3 of 12 with XGB. Always-pass accuracy is 89.7%; accuracy alone is misleading. Neither structural model is a reliable standalone CI gate. No claim that risk estimates are guarantees. Model input is a diff, not an entire repository trained representation; repository intelligence is deterministic analysis. The underlying CI labels may include infrastructure failures.
