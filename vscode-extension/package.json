@@ -1,1 +1,71 @@
-{"name":"preflight-v3","displayName":"Preflight v3","version":"0.1.0","publisher":"preflight-local","engines":{"vscode":"^1.90.0"},"main":"./out/extension.js","activationEvents":["onStartupFinished"],"scripts":{"compile":"tsc -p ."},"contributes":{"commands":[{"command":"preflight.scan","title":"Preflight: Scan Active File"}],"configuration":{"title":"Preflight","properties":{"preflight.endpoint":{"type":"string","default":"http://127.0.0.1:8000","description":"Trusted Preflight API base URL"},"preflight.autoScan":{"type":"boolean","default":false,"description":"Opt in to sending supported file content to configured endpoint on save/edit"}}}},"devDependencies":{"@types/vscode":"1.90.0","@types/node":"20.17.30","typescript":"5.8.3"}}
+{
+  "name": "preflight-v3",
+  "displayName": "Preflight Developer Intelligence",
+  "version": "0.2.0",
+  "publisher": "preflight-local",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "scripts": {
+    "compile": "node scripts/bundle-cli.mjs && tsc -p .",
+    "test": "npm run compile && node --test test/*.test.cjs",
+    "vscode:prepublish": "npm run compile"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "preflight.scan",
+        "title": "Preflight: Scan Active File"
+      },
+      {
+        "command": "preflight.staged",
+        "title": "Preflight: Review Staged Changes (Offline)"
+      },
+      {
+        "command": "preflight.stagedRemote",
+        "title": "Preflight: Review Staged Changes (Server)"
+      }
+    ],
+    "configuration": {
+      "title": "Preflight",
+      "properties": {
+        "preflight.endpoint": {
+          "type": "string",
+          "default": "http://127.0.0.1:8000",
+          "description": "Trusted Preflight API base URL",
+          "scope": "machine"
+        },
+        "preflight.autoScan": {
+          "type": "boolean",
+          "default": false,
+          "description": "Opt in to automatic active-file scanning on a loopback backend only",
+          "scope": "machine"
+        }
+      }
+    }
+  },
+  "devDependencies": {
+    "@types/vscode": "1.90.0",
+    "@types/node": "20.17.30",
+    "typescript": "5.8.3"
+  },
+  "description": "Read-only staged Git review and opt-in CI risk analysis",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pb1803/edi5.git",
+    "directory": "vscode-extension"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
+  "categories": [
+    "Linters",
+    "Other"
+  ]
+}
