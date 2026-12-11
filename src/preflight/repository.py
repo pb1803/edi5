@@ -20,7 +20,7 @@ MAX_FILE_BYTES = 100_000
 MAX_BYTES = 2_000_000
 MAX_ARCHIVE_BYTES = 12_000_000
 EXCLUDED = {'.git','node_modules','vendor','dist','build','__pycache__','.venv','venv','.next','coverage','target'}
-EXTENSIONS = {'.py','.pyi','.js','.jsx','.mjs','.cjs','.ts','.tsx','.json','.toml','.yaml','.yml','.sol'}
+EXTENSIONS = {'.py','.pyi','.js','.jsx','.mjs','.cjs','.ts','.tsx','.json','.toml','.yaml','.yml','.sol','.dart'}
 NAMED = {'requirements.txt','Dockerfile','Makefile','Pipfile'}
 SECRET = re.compile(r'''(?i)\b(?:api[_-]?key|password|token|secret|private[_-]?key)\s*["']?\s*[:=]\s*["'][^"'\n]{8,}["']|gh[pousr]_[A-Za-z0-9]{30,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----''')
 MERGE = re.compile(r'^\s*(?:<<<<<<< |=======\s*$|>>>>>>> )')

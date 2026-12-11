@@ -29,6 +29,6 @@ jobs:
           else:raise RuntimeError('Job did not complete within test budget')
           r=j['result']
           print(json.dumps({'repository':r['repository'],'metadata_source':r['metadata_source'],'analyzed':r['analyzed'],'requested':r['requested'],'head_sha':r['head_sha'],'history_fetch_error':r.get('history_fetch_error'),'indexed':r['architecture']['indexed']},indent=2))
-          assert r['analyzed']==5 and r['architecture']['indexed']>0
+          assert 1<=r['analyzed']==r['requested']<=5 and r['architecture']['indexed']>0 and not r.get('history_fetch_error')
           assert r['metadata_source']=='GitHub API first-parent metadata'
           PY

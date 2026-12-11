@@ -3,7 +3,7 @@ from collections import defaultdict
 from urllib.parse import quote
 import json, os, time, re
 import requests
-from .github_snapshot import validate_repo, SHA, REF, request
+from .github_snapshot import validate_repo, SHA, REF, request, ResponseTooLarge, SourceSnapshots
 from .repository import snapshot, from_zip, MAX_ARCHIVE_BYTES, compare, inspect
 from .security_review import inspect as security_inspect
 
@@ -52,20 +52,31 @@ def fetch_history(repo,head='HEAD',limit=10,pinned=None,progress=None):
         rows=validate_chain(pinned,limit)
     source='GitHub API first-parent metadata' if pinned is None else 'Client-supplied pinned GitHub commit pairs; ancestry not independently verified'
     # Download newest first so a partial result always represents a contiguous latest suffix.
-    snaps={};fail=None;usable=[]
-    with requests.Session() as session:
-        session.trust_env=False;session.headers.update({'User-Agent':'Preflight-public-history'})
-        def archive(sha):
-            if sha is None:return snapshot([])
-            if sha not in snaps:snaps[sha]=from_zip(request(session,f'https://codeload.github.com/{repo}/zip/{sha}',MAX_ARCHIVE_BYTES,deadline))
-            return snaps[sha]
-        for i,row in enumerate(rows,1):
-            progress(f'Downloading snapshot pair {i} of {len(rows)}')
-            try:
-                b=archive(row['base']);h=archive(row['sha'])
-                usable.append((row,b,h))
-            except (ValueError,requests.RequestException,TimeoutError) as exc:
-                fail=str(exc)[:250];break
+    # All snapshots in one comparison use the same inventory identity scheme.
+    # If any archive is too large, restart the bounded chain using only source blobs.
+    selective=False;reader=None
+    while True:
+        snaps={};fail=None;usable=[];retry=False
+        with requests.Session() as session:
+            session.trust_env=False;session.headers.update({'User-Agent':'Preflight-public-history'})
+            def archive(sha):
+                if sha is None:return snapshot([])
+                if sha not in snaps:
+                    snaps[sha]=reader.read(sha) if selective else from_zip(request(session,f'https://codeload.github.com/{repo}/zip/{sha}',MAX_ARCHIVE_BYTES,deadline))
+                return snaps[sha]
+            for i,row in enumerate(rows,1):
+                progress(f'{"Fetching supported source files" if selective else "Downloading snapshot pair"} {i} of {len(rows)}')
+                try:
+                    b=archive(row['base']);h=archive(row['sha'])
+                    usable.append((row,b,h))
+                except ResponseTooLarge as exc:
+                    if not selective:retry=True;break
+                    fail=str(exc)[:250];break
+                except (ValueError,requests.RequestException,TimeoutError) as exc:
+                    fail=str(exc)[:250];break
+        if not retry:break
+        selective=True;reader=SourceSnapshots(repo,deadline)
+
     if not usable:raise ValueError(f'Unable to fetch latest commit pair: {fail}')
     return repo,list(reversed(usable)),source,fail,len(rows)
 
