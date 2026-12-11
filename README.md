@@ -3,7 +3,7 @@
 
 Preflight is a research-backed developer tool for reviewing actual Git changes before committing and inspecting recent public GitHub commit history. No repository source is executed.
 
-[Live application](https://preflight-repository-intelligence.onrender.com) · [API reference](https://preflight-repository-intelligence.onrender.com/docs) · [CLI source](cli)
+[Live application](https://preflight-repository-intelligence.onrender.com) · [API reference](https://preflight-repository-intelligence.onrender.com/docs) · [npm package](https://www.npmjs.com/package/@pb1803/preflight) · [CLI source](cli)
 
 ## Web workflow
 
@@ -13,7 +13,14 @@ Current tracked issues include direct head findings and comparative regressions 
 
 ## CLI
 
-Install from this repository (Node >=18, Git):
+Install the published package (Node >=18, Git):
+
+```sh
+npm install -g @pb1803/preflight
+preflight --version
+```
+
+Alternatively, build from this repository:
 
 ```sh
 git clone -b repo-intelligence https://github.com/pb1803/edi5.git
@@ -35,7 +42,7 @@ preflight check
 preflight hook install
 ```
 
-Use `preflight scan --verbose` for full details, `--json` for machine output, `preflight init --local` to reset consent, `preflight hook uninstall` to remove our managed hook. The package is release-ready only after tests and authorized npm publication; the registry release is not assumed. Server mode sends supported base/head source. For confidential projects use a trusted local backend. Exit 1 gates new high static findings; 2 means incomplete/error. ML alerts are advisory, not proof of CI failure.
+Use `preflight scan --verbose` for full details, `--json` for machine output, `preflight init --local` to reset consent, `preflight hook uninstall` to remove our managed hook. Version 0.6.0 is published publicly as [@pb1803/preflight](https://www.npmjs.com/package/@pb1803/preflight). Server mode sends supported base/head source. For confidential projects use a trusted local backend. Exit 1 gates new high static findings; 2 means incomplete/error. ML alerts are advisory, not proof of CI failure.
 
 ## Models and evaluation
 
