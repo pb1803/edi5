@@ -9,6 +9,9 @@ on:
       - 'src/**'
       - 'frontend/**'
       - 'docs/tree-artifacts/**'
+  pull_request:
+    branches: [repo-intelligence]
+    paths: ['.github/workflows/container-smoke.yml', 'Dockerfile', 'api/**', 'src/**', 'frontend/**', 'requirements.txt']
   workflow_dispatch:
 permissions:
   contents: read

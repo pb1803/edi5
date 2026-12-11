@@ -176,9 +176,11 @@ def history_result(payload:HistoryRequest,progress=None):
         result=analyze_history(pairs,report,progress=progress)
         if progress:progress('Building architecture and final report')
         latest=architecture(pairs[-1][2]);earliest=architecture(pairs[0][1])
+        architecture_changes=architecture_delta(earliest,latest)
+        latest['system']['architecture_changes']=architecture_changes
         return {'repository':repo,'head_sha':pairs[-1][0]['sha'],'metadata_source':source,
             'requested':requested,'analyzed':len(pairs),'history_fetch_error':fail,
-            'architecture':latest,'architecture_changes':architecture_delta(earliest,latest),**result}
+            'architecture':latest,'architecture_changes':architecture_changes,**result}
     except (ValueError,zipfile.BadZipFile) as exc:raise HTTPException(400,str(exc)) from exc
     except (requests.RequestException,TimeoutError) as exc:raise HTTPException(502,'GitHub history fetch failed or timed out.') from exc
     finally:slots.release()

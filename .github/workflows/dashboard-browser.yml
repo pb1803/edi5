@@ -1,6 +1,9 @@
 name: Final dashboard browser verification
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [repo-intelligence]
+    paths: ['.github/workflows/dashboard-browser.yml', 'frontend/**', 'api/**', 'src/**', 'Dockerfile', 'requirements.txt']
   push:
     branches: [repo-intelligence]
     paths: ['.github/workflows/dashboard-browser.yml', 'frontend/**', 'api/**', 'src/**', 'Dockerfile']
@@ -92,6 +95,17 @@ jobs:
             await page.getByRole('textbox',{name:'Search API contracts'}).fill('/run-tests');
             assert(await page.getByText('/run-tests',{exact:true}).count()>0);
             await page.getByRole('tab',{name:'System diagram'}).click();
+            await page.getByRole('button',{name:'Call hierarchy',exact:true}).click();
+            await page.getByRole('button',{name:'Layer groups',exact:true}).click();
+            await page.getByRole('tab',{name:/Diagnostics & cycles/}).click();
+            await page.getByRole('tab',{name:'System diagram'}).click();
+            for(const format of ['JSON','SVG','PNG']){
+              const pending=page.waitForEvent('download',{timeout:30000});
+              await page.locator('.arch-export-menu').getByRole('button',{name:format,exact:true}).click();
+              const file=await pending;
+              assert(file.suggestedFilename().endsWith('.'+format.toLowerCase()));
+              await file.saveAs(process.env.RUNNER_TEMP+'/preflight-export.'+format.toLowerCase());
+            }
             await page.screenshot({path:process.env.RUNNER_TEMP+'/preflight-architecture.png',fullPage:true});
             const download=page.waitForEvent('download');
             await page.getByRole('button',{name:'CSV',exact:true}).click();
@@ -142,6 +156,7 @@ jobs:
             ${{ runner.temp }}/preflight-architecture.png
             ${{ runner.temp }}/preflight-mobile.png
             ${{ runner.temp }}/preflight-commit-history.csv
+            ${{ runner.temp }}/preflight-export.*
       - name: Container logs and cleanup
         if: always()
         run: |
