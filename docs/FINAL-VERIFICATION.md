@@ -30,6 +30,12 @@ Successful run: https://github.com/pb1803/edi5/actions/runs/48723748820 . The co
 ## Expanded data and editor release (11 December 2026)
 
 - Initial expansion run: https://github.com/pb1803/edi5/actions/runs/48725113540 ; 265 numeric rows preserved before the installation API quota was exhausted; no fresh holdout, no training result. Resume plan is committed in research/expansion-v2-plan.json; resume workflow: https://github.com/pb1803/edi5/actions/runs/48726058881 .
-- Cross-platform CLI and extension integration tests succeeded on Windows, macOS and Linux: https://github.com/pb1803/edi5/actions/runs/48725493884 . CLI 0.6.1 tarballs and the Linux-built 0.2.0 VSIX are artifacts. This validates packaging and the bundled CLI integration, not an interactive extension-host session. No new npm publication claimed.
+- Cross-platform CLI and extension integration tests succeeded on Windows, macOS and Linux: https://github.com/pb1803/edi5/actions/runs/48725493884 . CLI 0.6.1 tarballs and the Linux-built 0.2.0 VSIX are artifacts. This validates packaging and bundled CLI integration. The subsequent actual VS Code extension host also passed: https://github.com/pb1803/edi5/actions/runs/48726602324 . No new npm publication claimed.
 - Candidate browser test and Docker smoke passed for 06d046e: https://github.com/pb1803/edi5/actions/runs/48725493795 and https://github.com/pb1803/edi5/actions/runs/48725493769 .
 - The external frozen hybrid evaluator is implemented; see [external hybrid procedure](EXTERNAL-HYBRID.md). The checkpoint remains private and requires a network-enabled local/GPU runtime; new external scores are not yet measured.
+
+- Latest cross-platform rerun: https://github.com/pb1803/edi5/actions/runs/48726602397 . The final browser candidate adds search, review-status filter and hash navigation. The candidate Docker smoke passed: https://github.com/pb1803/edi5/actions/runs/48726473582 .
+
+## Release handover
+
+Download the tested tarball and VSIX from the latest successful cross-platform workflow, not an arbitrary older package. Publish 0.6.1 from an authenticated npm owner account only after checking the version is unused and verifying the artifact. The academic web service is updated separately on Render; private GPU weights are never included in the image. Dataset expansion is an isolated research workflow and must not block normal product tests or auto-promote weights.

@@ -44,6 +44,10 @@ preflight hook install
 
 Use `preflight scan --verbose` for full details, `--json` for machine output, `preflight init --local` to reset consent, `preflight hook uninstall` to remove our managed hook. Version 0.6.0 is published publicly as [@pb1803/preflight](https://www.npmjs.com/package/@pb1803/preflight). Server mode sends supported base/head source. For confidential projects use a trusted local backend. Exit 1 gates new high static findings; 2 means incomplete/error. ML alerts are advisory, not proof of CI failure.
 
+## VS Code and CI/CD
+
+Install the candidate VSIX from the [verified cross-platform release artifacts](https://github.com/pb1803/edi5/actions/runs/48726602397). Use the editor command **Preflight: Review Staged Changes (Offline)** in a trusted Git workspace. The bundled CLI works without source upload; server review requires explicit consent. [Actual editor-host verification](https://github.com/pb1803/edi5/actions/runs/48726602324). Use the [reusable CI workflow](docs/CI-INTEGRATION.md) for pull-request checks. Normal build and test jobs remain required.
+
 ## Models and evaluation
 
 The historical dataset has 2,535 training, 561 validation and 581 test PRs. Random Forest and XGBoost structural comparators use the same seven diff features and matched training protocol. Both generate per-commit scores with rank-preserving calibration. The advisory policy considers both threshold alerts and disagreements; it does not pretend to know a winning model before CI runs. TF-IDF and fine-tuned CodeBERT form a separately calibrated 50/50 hybrid. Free Render serves CPU inference (TF-IDF primary, XGBoost and portable RF/XGB comparators). The full hybrid was trained in GPU run 20261205T115913Z-03d04b40 and verified locally; its large checkpoint is not loaded on free Render.
@@ -53,6 +57,11 @@ The historical dataset has 2,535 training, 561 validation and 581 test PRs. Rand
 - [GPU results](docs/research/codebert-v3-gpu.json)
 - [Independent 116-PR evaluation](docs/research/external-commit-evaluation.json)
 - [Training parameters and ensemble weights](docs/research/model-selection.json)
+- [Independent AI/Web3 evaluation](docs/research/domain-external-evaluation.json)
+- [Domain-adapted RF/XGB candidate evaluation](docs/research/domain-candidate-evaluation.json)
+- [Expanded corpus plan](docs/research/expansion-v2-plan.json) — research-only, partial collection; no new scores claimed
+- [Frozen external hybrid procedure](docs/EXTERNAL-HYBRID.md)
+- [Final verification checklist](docs/FINAL-VERIFICATION.md)
 
 Independent evaluation detected only 2 of 12 failures with RF and 3 of 12 with XGB. Always-pass accuracy is 89.7%; accuracy alone is misleading. Neither structural model is a reliable standalone CI gate. No claim that risk estimates are guarantees. Model input is a diff, not an entire repository trained representation; repository intelligence is deterministic analysis. The underlying CI labels may include infrastructure failures.
 
