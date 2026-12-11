@@ -59,13 +59,41 @@ def architecture_delta(base,head):
     a=base['system'];b=head['system']
     def routes(x):return {(r['method'],r['path'],r['file']):r for r in x['routes']}
     def nodes(x):return {n['id']:n for n in x['nodes']}
-    def edges(x):return {(e['source'],e['target'],e['kind']) for e in x['edges']}
-    ar,br=routes(a),routes(b);an,bn=nodes(a),nodes(b);ae,be=edges(a),edges(b)
+    def edges(x):return {(e['source'],e['target'],e['kind']):e for e in x['edges']}
+    def unknown(x):return {(d.get('file'),d.get('target')):d for d in x.get('unresolved_dependencies',x.get('unknown_dependencies',[]))}
+    def cycles(x):return {tuple(sorted(c.get('nodes',[]))):c for c in x.get('circular_dependencies',[])}
+    def integrations(x):return {n['label'] for n in x['nodes'] if n['layer']=='external' or str(n.get('evidence_kind','')).startswith(('imported','inferred integration'))}
+    ar,br=routes(a),routes(b);an,bn=nodes(a),nodes(b);ae,be=edges(a),edges(b);au,bu=unknown(a),unknown(b)
+    ac,bc=cycles(a),cycles(b);ai,bi=integrations(a),integrations(b)
     complete=bool(base['complete'] and head['complete'])
+    added_component_ids=sorted(bn.keys()-an.keys());removed_component_ids=sorted(an.keys()-bn.keys())
+    changed_components=[]
+    for ident in sorted(an.keys()&bn.keys()):
+        old,new=an[ident],bn[ident]
+        old_files=set(old.get('files',[]));new_files=set(new.get('files',[]))
+        old_symbols=set(old.get('symbols',[]));new_symbols=set(new.get('symbols',[]))
+        changed=[key for key in ('label','layer','component_type','entrypoint','configuration') if old.get(key)!=new.get(key)]
+        if changed or old_files!=new_files or old_symbols!=new_symbols:
+            changed_components.append(dict(id=ident,label=new['label'],changed_fields=changed,
+                added_files=sorted(new_files-old_files)[:30],removed_files=sorted(old_files-new_files)[:30] if complete else [],
+                added_symbols=sorted(new_symbols-old_symbols)[:30],removed_symbols=sorted(old_symbols-new_symbols)[:30] if complete else []))
+    def rel_detail(e, nmap):
+        return {**e, 'source_label': nmap.get(e['source'], {}).get('label', e['source']), 'target_label': nmap.get(e['target'], {}).get('label', e['target'])}
     return {'coverage_complete':complete,
             'added_routes':[br[k] for k in sorted(br.keys()-ar.keys())][:80],
             'removed_routes':[ar[k] for k in sorted(ar.keys()-br.keys())][:80] if complete else [],
-            'added_components':[bn[k]['label'] for k in sorted(bn.keys()-an.keys())],
-            'removed_components':[an[k]['label'] for k in sorted(an.keys()-bn.keys())] if complete else [],
-            'added_relationships':len(be-ae),'removed_relationships':len(ae-be) if complete else None,
-            'scope':'Static bounded inventory comparison from earliest base to latest head. Missing coverage cannot establish removals; group changes are not runtime changes.'}
+            'added_components':[bn[k]['label'] for k in added_component_ids],
+            'removed_components':[an[k]['label'] for k in removed_component_ids] if complete else [],
+            'added_component_details':[dict(id=bn[k]['id'],label=bn[k]['label'],component_type=bn[k].get('component_type'),layer=bn[k]['layer']) for k in added_component_ids][:100],
+            'removed_component_details':[dict(id=an[k]['id'],label=an[k]['label'],component_type=an[k].get('component_type'),layer=an[k]['layer']) for k in removed_component_ids][:100] if complete else [],
+            'changed_components':changed_components[:100],
+            'added_relationships':len(be.keys()-ae.keys()),'removed_relationships':len(ae.keys()-be.keys()) if complete else None,
+            'added_relationship_details':[rel_detail(be[k], bn) for k in sorted(be.keys()-ae.keys())][:100],
+            'removed_relationship_details':[rel_detail(ae[k], an) for k in sorted(ae.keys()-be.keys())][:100] if complete else [],
+            'added_integrations':sorted(bi-ai),
+            'removed_integrations':sorted(ai-bi) if complete else [],
+            'added_cycles':[bc[k] for k in sorted(bc.keys()-ac.keys())][:25],
+            'resolved_cycles':[ac[k] for k in sorted(ac.keys()-bc.keys())][:25] if complete else [],
+            'added_unknown_dependencies':[bu[k] for k in sorted(bu.keys()-au.keys())][:100],
+            'resolved_unknown_dependencies':[au[k] for k in sorted(au.keys()-bu.keys())][:100] if complete else [],
+            'scope':'Static bounded source inventory comparison from earliest base to latest head. Missing coverage cannot establish removals or resolutions; relationships are source observations or labeled inferences, not runtime changes.'}
