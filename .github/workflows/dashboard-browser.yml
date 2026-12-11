@@ -67,6 +67,10 @@ jobs:
             await page.getByRole('button',{name:/Connect & analyze/}).click();
             await page.getByRole('heading',{name:'Recent commits',exact:true}).waitFor({timeout:150000});
             await page.getByRole('heading',{name:'Developer review studio'}).waitFor();
+            await page.getByPlaceholder('Search SHA or message').fill('not-a-real-commit-zz');
+            assert.equal(await page.locator('.pf-history tbody tr').count(),0);
+            await page.getByPlaceholder('Search SHA or message').fill('');
+            assert(await page.locator('.pf-history tbody tr').count()>0);
             await page.getByRole('button',{name:'Why this decision?',exact:true}).click();
             await page.locator('.commit-review .review-answer').waitFor({timeout:30000});
             await page.getByRole('button',{name:'Current & resolved findings',exact:true}).click();
@@ -95,6 +99,9 @@ jobs:
             await page.getByRole('button',{name:'Model research',exact:true}).click();
             await page.getByRole('heading',{name:'Independent real-world comparison',exact:true}).waitFor({timeout:60000});
             await page.getByRole('heading',{name:'Domain-adapted structural candidates',exact:true}).waitFor({timeout:60000});
+            assert(page.url().endsWith('#research'));
+            await page.reload({waitUntil:'domcontentloaded'});
+            await page.getByRole('heading',{name:'Independent real-world comparison',exact:true}).waitFor({timeout:60000});
             await page.getByRole('tab',{name:'Training & benchmarks'}).click();
             await page.getByRole('heading',{name:'Random Forest vs. XGBoost',exact:true}).waitFor({timeout:60000});
             await page.getByRole('button',{name:'CLI & integration',exact:true}).click();
