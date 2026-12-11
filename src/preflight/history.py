@@ -38,7 +38,9 @@ def validate_chain(rows,limit):
     if len({x['sha'] for x in rows})!=len(rows):raise ValueError('Repeated commit')
     return rows
 
-def fetch_history(repo,head='HEAD',limit=10,pinned=None):
+def fetch_history(repo,head='HEAD',limit=10,pinned=None,progress=None):
+    progress=progress or (lambda _:None)
+    progress('Resolving immutable commit metadata')
     repo=validate_repo(repo);deadline=time.monotonic()+65
     if pinned is None:
         with requests.Session() as session:
@@ -57,7 +59,8 @@ def fetch_history(repo,head='HEAD',limit=10,pinned=None):
             if sha is None:return snapshot([])
             if sha not in snaps:snaps[sha]=from_zip(request(session,f'https://codeload.github.com/{repo}/zip/{sha}',MAX_ARCHIVE_BYTES,deadline))
             return snaps[sha]
-        for row in rows:
+        for i,row in enumerate(rows,1):
+            progress(f'Downloading snapshot pair {i} of {len(rows)}')
             try:
                 b=archive(row['base']);h=archive(row['sha'])
                 usable.append((row,b,h))
@@ -72,14 +75,15 @@ def finding_key(f):
 def direct(snap):
     return {finding_key(f):f for f in inspect(snap)['findings']+security_inspect(snap)}
 
-def analyze_history(pairs,report_fn):
+def analyze_history(pairs,report_fn,progress=None):
     """Each pair is chronological. Carry differential findings via a known-good reference.
     An incomplete snapshot never clears a previously observed issue.
     """
     active={};refs={};resolved=[];commits=[];baseline=pairs[0][1]
     for key,f in direct(baseline).items():
         active[key]={'finding':f,'introduced_sha':None,'status':'active'}
-    for row,b,h in pairs:
+    for i,(row,b,h) in enumerate(pairs,1):
+        if progress:progress(f'Analyzing commit {i} of {len(pairs)}')
         r=report_fn(b,h);complete=r['coverage']['complete_supported_scope']
         now=direct(h);new_f=r['introduced']+r['security_review']['introduced']
         # Carry exact-move direct findings without inventing a resolution/reintroduction.

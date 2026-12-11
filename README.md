@@ -76,3 +76,9 @@ For full hybrid inference use the trusted complete matching training-run artifac
 ## Safety and limitations
 
 Read-only, bounded, supported text files only. Static findings are evidence to review, not proof of exploitability or CI failure. No private code or credentials should be uploaded to the unauthenticated academic deployment. No secrets in source, no executing user code. Public service has quotas and cold starts. Full production authentication, continuous monitoring, repository-scale training and stronger external recall remain extensions.
+
+## Scan job workflow
+
+The browser submits bounded public history jobs through `/api/repository/jobs` and polls real metadata, snapshot, analysis and architecture stages. A single worker and three outstanding jobs limit resource use. Completed public analysis reports are stored in SQLite (not raw source), expire after 24 hours and are bounded to 24 retained records. Set `PREFLIGHT_SCAN_DB` to a persistent local path for durable self-hosting; free Render's filesystem is ephemeral. Browser recent scans store report identifiers only. Immutable verified SHA scans can reuse a matching release result; mutable refs and client-pinned pairs are refreshed. This is not a multi-user account database or continuous monitoring.
+
+[GitHub Actions integration](docs/CI-INTEGRATION.md).

@@ -159,8 +159,7 @@ class HistoryRequest(BaseModel):
     limit:int=Field(default=5,ge=1,le=10)
     pinned:list[PinnedCommit]|None=Field(default=None,max_length=10)
 
-@router.post('/history')
-def history_remote(payload:HistoryRequest):
+def history_result(payload:HistoryRequest,progress=None):
     from src.preflight.history import fetch_history,analyze_history
     from src.preflight.architecture import architecture
     with lock:
@@ -171,11 +170,40 @@ def history_remote(payload:HistoryRequest):
     if not slots.acquire(blocking=False):raise HTTPException(429,'Another repository scan is running.')
     try:
         repo,pairs,source,fail,requested=fetch_history(payload.repository,payload.head,payload.limit,
-            [p.model_dump() for p in payload.pinned] if payload.pinned is not None else None)
-        result=analyze_history(pairs,report)
+            [p.model_dump() for p in payload.pinned] if payload.pinned is not None else None,progress=progress)
+        result=analyze_history(pairs,report,progress=progress)
+        if progress:progress('Building architecture and final report')
         return {'repository':repo,'head_sha':pairs[-1][0]['sha'],'metadata_source':source,
             'requested':requested,'analyzed':len(pairs),'history_fetch_error':fail,
             'architecture':architecture(pairs[-1][2]),**result}
     except (ValueError,zipfile.BadZipFile) as exc:raise HTTPException(400,str(exc)) from exc
     except (requests.RequestException,TimeoutError) as exc:raise HTTPException(502,'GitHub history fetch failed or timed out.') from exc
     finally:slots.release()
+
+
+@router.post('/history')
+def history_remote(payload:HistoryRequest):
+    return history_result(payload)
+
+@router.post('/jobs',status_code=202)
+def submit_job(payload:HistoryRequest):
+    import os,re
+    from api.scan_jobs import scan_jobs,Busy
+    from src.preflight.github_snapshot import validate_repo
+    try:repo=validate_repo(payload.repository)
+    except ValueError as exc:raise HTTPException(400,str(exc)) from exc
+    # Cache only verified GitHub metadata for an immutable full SHA. Mutable refs and
+    # client-supplied pairs are always refreshed. Scope this to the deployed code version.
+    release=os.getenv('RENDER_GIT_COMMIT')
+    key=f'{release}:rename-v2:{repo.lower()}:{payload.head.lower()}:{payload.limit}' if release and payload.pinned is None and re.fullmatch(r'[a-fA-F0-9]{40}',payload.head) else None
+    try:
+        job=scan_jobs().submit(repo,lambda progress:history_result(payload,progress),key)
+        return {'id':job,'status_url':'/api/repository/jobs/'+job}
+    except Busy as exc:raise HTTPException(429,str(exc)) from exc
+
+@router.get('/jobs/{job_id}')
+def get_job(job_id:str):
+    from api.scan_jobs import scan_jobs
+    result=scan_jobs().get(job_id)
+    if result is None:raise HTTPException(404,'Scan expired or unavailable; start a new scan.')
+    return result
