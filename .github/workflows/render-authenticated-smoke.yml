@@ -9,7 +9,7 @@ permissions:
 jobs:
   live:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     steps:
       - name: Verify unpinned public repository history through production job API
         run: |
@@ -33,6 +33,28 @@ jobs:
               assert 1<=r['analyzed']==r['requested']<=5 and r['architecture']['indexed']>0 and not r.get('history_fetch_error')
               assert r['metadata_source']=='GitHub API first-parent metadata'
               return r
+          # Ensure the final UI release, not the previous deployment, is serving.
+          for attempt in range(30):
+              try:
+                  with urllib.request.urlopen(root+'/',timeout=30) as response:
+                      html=response.read().decode()
+                  if 'UnifyCI · Developer intelligence' in html:
+                      health=req('/health/models')
+                      assert health['loaded']['tfidf'] and health['loaded']['xgboost']
+                      print('Final UnifyCI frontend and CPU model health confirmed')
+                      break
+              except (OSError,ValueError):
+                  pass
+              time.sleep(4)
+          else:raise RuntimeError('Final UnifyCI release not serving')
+          for repo,path,components in [('pb1803/TestPilot-QA','/run-tests',1),('pb1803/PDF_RAG','/api/v1/chat/new',1)]:
+              r=scan(repo)
+              system=r['architecture']['system']
+              assert system['analysis']['parsers']['js_ts']=='tree-sitter'
+              assert system['analysis']['graph_engine']=='networkx'
+              assert len(system['nodes'])>=components
+              assert any(q['path']==path for q in system['requests']),system['requests']
+              print('Architecture verified:',repo,len(system['nodes']),len(system['requests']))
           scan('kalel-commits/TicketRush')
           for attempt in range(4):
               try:
