@@ -61,6 +61,7 @@ function CommitDiff() {
   const [result, setResult] = useState<Prediction | null>(null);
 
   async function scan() {
+    if (busy || !consent || !diff.trim()) return;
     setBusy(true);
     setError('');
     setResult(null);
@@ -98,7 +99,8 @@ function CommitDiff() {
           Unified Git diff
           <textarea
             value={diff}
-            onChange={event => setDiff(event.target.value)}
+            disabled={busy}
+            onChange={event => { setDiff(event.target.value); setResult(null); setError(''); }}
             rows={14}
             style={{ width: '100%', fontFamily: 'monospace' }}
             placeholder="Paste actual Git diff…"
@@ -107,7 +109,7 @@ function CommitDiff() {
         </label>
         <p className="muted">Diff-only mode does not establish repository-wide coverage. For dependency impact, use Repository scanner or the CLI snapshot mode.</p>
         <label className="consent-label">
-          <input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />
+          <input type="checkbox" checked={consent} disabled={busy} onChange={event => setConsent(event.target.checked)} />
           I authorize sending this non-confidential source to the server.
         </label>
         <p>
@@ -122,7 +124,7 @@ function CommitDiff() {
           <h2>Prediction report</h2>
           <div className="stats">
             <div className="panel stat">
-              <span>ML failure probability</span>
+              <span>{result.probability_calibrated ? 'ML failure probability' : 'Uncalibrated model score'}</span>
               <b>{pct(result.failure_probability)}</b>
               <small>{result.model_mode} · {result.probability_calibrated ? 'calibrated' : 'not calibrated'}</small>
             </div>
@@ -285,6 +287,7 @@ function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b1118' : '#f6f7f3');
     try {
       localStorage.setItem('unifyci.theme', theme);
     } catch {

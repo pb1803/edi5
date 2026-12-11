@@ -21,10 +21,10 @@ function Curve({title,models,kind}:{title:string;models:Model[];kind:'roc'|'pr'|
  <text x="182" y="236" textAnchor="middle" fill="#aebed5" fontSize="11">{labels[0]}</text><text x="12" y="118" textAnchor="middle" transform="rotate(-90 12 118)" fill="#aebed5" fontSize="11">{labels[1]}</text>
  </svg><div className="lab-legend">{modelNames.map((n,i)=><span key={n}><i style={{background:colors[i]}}/>{n}</span>)}</div><small>Held-out calibrated scores; curves downsampled for display. {kind==='pr'?'Dashed line = failure prevalence.':'Dashed line = reference diagonal.'}</small></section>
 }
-function metricExplanation(name:string){
+export function metricExplanation(name:string){
  const term=name.toLowerCase();
  if(term.includes('roc-auc')||term.includes('roc auc'))return 'How well the model ranks a randomly chosen failure above a passing change. 0.5 is chance-level ranking; it is not the fraction of correct predictions.';
- if(term.includes('average precision')||term==='ap')return 'Summarizes precision across recall levels. It is useful when failures are uncommon, but does not guarantee a good result for every repository.';
+ if(term.includes('average precision')||/\bap\b/.test(term))return 'Summarizes precision across recall levels. It is useful when failures are uncommon, but does not guarantee a good result for every repository.';
  if(term.includes('precision'))return 'Of the changes flagged as failures, the share that actually failed. Higher precision means fewer false alarms.';
  if(term.includes('recall'))return 'Of the changes that failed, the share the model flagged. Higher recall means fewer missed failures.';
  if(term==='f1'||term.includes(' f1'))return 'A balance of precision and recall. It can hide the trade-off between false alarms and missed failures.';
@@ -33,7 +33,7 @@ function metricExplanation(name:string){
  if(term.includes('accuracy'))return 'Share of all predictions that were correct. With rare failures, a model can look accurate by predicting that everything passes.';
  return '';
 }
-function CompareMetric({name,values,unit='',digits=3,scale,labels=modelNames}:{name:string;values:number[];unit?:string;digits?:number;scale?:number;labels?:string[]}){const max=scale??Math.max(...values,0.001),explanation=metricExplanation(name);return <div className="lab-metric"><div className="lab-metric-label"><b>{name}</b>{explanation&&<span className="metric-info" role="note" tabIndex={0} title={explanation} aria-label={name+': '+explanation}><Info size={14}/></span>}</div>{values.map((v,i)=><div key={i} className="lab-metric-row"><small>{labels[i]}</small><div className="track"><div style={{width:`${Math.max(0,Math.min(100,v/max*100))}%`,background:colors[i]}}/></div><span>{v.toFixed(digits)}{unit}</span></div>)}</div>}
+function CompareMetric({name,values,unit='',digits=3,scale,labels=modelNames}:{name:string;values:number[];unit?:string;digits?:number;scale?:number;labels?:string[]}){const max=scale??Math.max(...values,0.001),explanation=metricExplanation(name);return <div className="lab-metric"><div className="lab-metric-label"><b>{name}</b>{explanation&&<details className="metric-info"><summary title={explanation} aria-label={name+' explanation'}><Info size={14}/></summary><span className="metric-help">{explanation}</span></details>}</div>{values.map((v,i)=><div key={i} className="lab-metric-row"><small>{labels[i]}</small><div className="track"><div style={{width:`${Math.max(0,Math.min(100,v/max*100))}%`,background:colors[i]}}/></div><span>{v.toFixed(digits)}{unit}</span></div>)}</div>}
 
 type FollowupMetric={roc_auc:number;average_precision:number;f1:number;brier:number;calibration:{a:number}};
 function CalibrationFollowup(){
