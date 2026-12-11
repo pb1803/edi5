@@ -237,9 +237,13 @@ def assistant_review(job_id:str,payload:ReviewRequest):
 @router.get('/jobs/{job_id}/outcome/{sha}')
 def ci_outcome(job_id:str,sha:str):
     from src.preflight.ci_outcomes import public_outcome
+    from api.scan_jobs import scan_jobs
     result,commit=selected_commit(job_id,sha)
+    jobs=scan_jobs()
+    cached=jobs.ci_observation(result['repository'],commit['sha'])
+    if cached is not None:return cached
     if not slots.acquire(blocking=False):raise HTTPException(429,'Another public analysis is running.')
-    try:return public_outcome(result['repository'],commit['sha'])
+    try:return jobs.record_ci_observation(public_outcome(result['repository'],commit['sha']))
     except (ValueError,requests.RequestException,TimeoutError) as exc:raise HTTPException(502,'Public exact-head CI evidence unavailable; retry or inspect GitHub checks.') from exc
     finally:slots.release()
 
