@@ -88,7 +88,7 @@ def run(new,old,prior,out):
             'deduplication':skips,'limitations':['Historical context rows lack diff hashes; repository/SHA deduplication is available for them.','CI outcomes may reflect infrastructure or flaky checks; not causal failure labels.','Development FPR budget is not a guaranteed external FPR.'],'models':{}}
     def save():
         (out/'metrics.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n');print(json.dumps(report,indent=2,allow_nan=False))
-    if not enough(base,200,20) or not enough(added,200,20) or not enough(test,100,15) or len({r['repo'] for r in test})<3:
+    if not enough(base,200,20) or not enough(added,200,20) or not enough(test,100,15) or len({r['repo'] for r in test})<3 or any(not enough([r for r in test if r['domain']==d],15,2) for d in ('ai','web','web3')):
         report['reason']='Insufficient new development or independent holdout evidence';save();return report
     assert not {r['repo'].lower() for r in dev}&{r['repo'].lower() for r in test}
     trained={}

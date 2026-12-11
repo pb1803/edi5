@@ -114,5 +114,12 @@
       "domain": "web3",
       "split": "holdout"
     }
-  ]
+  ],
+  "resume_protocol": {
+    "source_run": 48725113540,
+    "target_per_repository": 60,
+    "holdout_first": true,
+    "max_rate_limit_wait_seconds": 6600,
+    "notes": "Initial partial run retained 265 numeric rows. Resume preserves split; target is bounded, not guaranteed. Original workflow manual-only."
+  }
 }

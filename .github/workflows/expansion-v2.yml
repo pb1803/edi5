@@ -1,14 +1,14 @@
 name: Expanded CI dataset and constrained model experiment
 on:
   workflow_dispatch:
-  push:
-    branches: [repo-intelligence]
-    paths: ['.github/workflows/expansion-v2.yml', 'scripts/train_expansion_v2.py', 'docs/research/expansion-v2-plan.json']
 permissions:
   contents: read
   pull-requests: read
   checks: read
   actions: read
+concurrency:
+  group: preflight-research-api
+  cancel-in-progress: false
 jobs:
   collect:
     runs-on: ubuntu-latest
