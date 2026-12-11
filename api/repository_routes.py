@@ -280,3 +280,12 @@ def domain_evaluation():
     from pathlib import Path
     try:return json.loads((Path(__file__).resolve().parents[1]/'docs/research/domain-external-evaluation.json').read_text())
     except (OSError,ValueError):raise HTTPException(503,'Domain evaluation unavailable.')
+
+
+@router.get('/domain-candidate-evaluation')
+def domain_candidate_evaluation():
+    """Measured research-only candidates; never load these into production inference."""
+    import json
+    from pathlib import Path
+    try:return json.loads((Path(__file__).resolve().parents[1]/'docs/research/domain-candidate-evaluation.json').read_text())
+    except (OSError,ValueError):raise HTTPException(503,'Domain candidate evaluation unavailable.')

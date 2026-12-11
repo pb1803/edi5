@@ -29,3 +29,13 @@ def test_calibration_followup_preserves_raw_ranking():
     for m in d['models'].values():
         assert m['calibration']['a']>0
         assert abs(m['raw_roc_auc']-m['roc_auc'])<1e-10
+
+
+def test_domain_candidate_report_is_research_only():
+    app=FastAPI();app.include_router(router);r=TestClient(app).get('/api/repository/domain-candidate-evaluation')
+    assert r.status_code==200
+    d=r.json();assert d['source_run']=='48723748820' and d['status']=='trained research candidate; not promoted'
+    assert d['counts']['development']['n']==593 and d['counts']['holdout']['n']==116
+    assert set(d['counts']['development']['repositories']).isdisjoint(d['counts']['holdout']['repositories'])
+    for name in ('random_forest_candidate','xgboost_candidate'):
+        m=d['models'][name]['holdout'];assert m['confusion_matrix'][1]==[4,34] and m['false_positive_rate']>.6

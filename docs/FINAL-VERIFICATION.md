@@ -20,3 +20,8 @@ Version 0.6.0 of `@pb1803/preflight` is publicly published and installation from
 
 ## Outstanding product boundaries
 No claim of automatic future-push monitoring, GitHub OAuth, per-commit ground-truth model routing, full hybrid on Render, or complete repository coverage outside supported limits. Record real team contributions via meaningful commits and pull requests.
+
+
+## Domain-adapted model experiment (11 December 2026)
+
+Successful run: https://github.com/pb1803/edi5/actions/runs/48723748820 . The complete measured summary is in [domain-candidate-evaluation.json](research/domain-candidate-evaluation.json). 593 development PRs from 19 repositories; 116 held-out PRs from three disjoint repositories, including 38 failures. RF selected on development average precision. Both candidates detect 34/38 failures, versus 4/38 for each frozen comparator. False-positive rates of 65.4% and 71.8% remain unacceptable for a standalone gate. Web3 holdout has only three failures. No production model changes; no external hybrid result is claimed. Candidate weights are workflow artifacts, not a published production release.
