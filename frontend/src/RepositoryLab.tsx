@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react';
+import {Info} from 'lucide-react';
 import './repository.css';
 
 type Finding={file:string;line:number|null;rule:string;severity:string;stage:string;message:string;fix:string};
@@ -10,7 +11,7 @@ type Benchmark={protocol:string;counts:Record<string,number>;features:string[];v
 const fmt=(v:number,d=3)=>v.toFixed(d);const percent=(v:number)=>`${(v*100).toFixed(1)}%`;
 const modelNames=['Random Forest','XGBoost'];const colors=['#719dff','#5fceab'];
 function PageTitle({eyebrow,title,children}:{eyebrow:string;title:string;children:React.ReactNode}){return <div className="page-title"><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{children}</p></div>}
-async function readJSON(url:string,body?:unknown){const r=await fetch(url,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:`API returned HTTP ${r.status}`);return d;}
+async function readJSON(url:string,body?:unknown){const r=await fetch(url,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let d;try{d=await r.json()}catch{if(!r.ok)throw Error(`Backend request failed (HTTP ${r.status}). Check server availability and try again.`);throw Error('Backend returned an unreadable JSON response.')}if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:`API returned HTTP ${r.status}`);return d;}
 function Curve({title,models,kind}:{title:string;models:Model[];kind:'roc'|'pr'|'reliability'}){
  const labels=kind==='roc'?['False positive rate','True positive rate']:kind==='pr'?['Recall','Precision']:['Predicted probability','Observed failure rate'];
  return <section className="panel"><h2>{title}</h2><svg className="lab-curve" viewBox="0 0 340 245" role="img" aria-label={title}>
@@ -20,7 +21,19 @@ function Curve({title,models,kind}:{title:string;models:Model[];kind:'roc'|'pr'|
  <text x="182" y="236" textAnchor="middle" fill="#aebed5" fontSize="11">{labels[0]}</text><text x="12" y="118" textAnchor="middle" transform="rotate(-90 12 118)" fill="#aebed5" fontSize="11">{labels[1]}</text>
  </svg><div className="lab-legend">{modelNames.map((n,i)=><span key={n}><i style={{background:colors[i]}}/>{n}</span>)}</div><small>Held-out calibrated scores; curves downsampled for display. {kind==='pr'?'Dashed line = failure prevalence.':'Dashed line = reference diagonal.'}</small></section>
 }
-function CompareMetric({name,values,unit='',digits=3,scale,labels=modelNames}:{name:string;values:number[];unit?:string;digits?:number;scale?:number;labels?:string[]}){const max=scale??Math.max(...values,0.001);return <div className="lab-metric"><b>{name}</b>{values.map((v,i)=><div key={i} className="lab-metric-row"><small>{labels[i]}</small><div className="track"><div style={{width:`${Math.max(0,Math.min(100,v/max*100))}%`,background:colors[i]}}/></div><span>{v.toFixed(digits)}{unit}</span></div>)}</div>}
+function metricExplanation(name:string){
+ const term=name.toLowerCase();
+ if(term.includes('roc-auc')||term.includes('roc auc'))return 'How well the model ranks a randomly chosen failure above a passing change. 0.5 is chance-level ranking; it is not the fraction of correct predictions.';
+ if(term.includes('average precision')||term==='ap')return 'Summarizes precision across recall levels. It is useful when failures are uncommon, but does not guarantee a good result for every repository.';
+ if(term.includes('precision'))return 'Of the changes flagged as failures, the share that actually failed. Higher precision means fewer false alarms.';
+ if(term.includes('recall'))return 'Of the changes that failed, the share the model flagged. Higher recall means fewer missed failures.';
+ if(term==='f1'||term.includes(' f1'))return 'A balance of precision and recall. It can hide the trade-off between false alarms and missed failures.';
+ if(term.includes('brier'))return 'Mean squared error of predicted probabilities. Lower is better for probability accuracy; it does not measure ranking quality.';
+ if(term.includes('latency'))return 'Measured time for model inference in the recorded experiment. It is not a guarantee of production response time.';
+ if(term.includes('accuracy'))return 'Share of all predictions that were correct. With rare failures, a model can look accurate by predicting that everything passes.';
+ return '';
+}
+function CompareMetric({name,values,unit='',digits=3,scale,labels=modelNames}:{name:string;values:number[];unit?:string;digits?:number;scale?:number;labels?:string[]}){const max=scale??Math.max(...values,0.001),explanation=metricExplanation(name);return <div className="lab-metric"><div className="lab-metric-label"><b>{name}</b>{explanation&&<span className="metric-info" role="note" tabIndex={0} title={explanation} aria-label={name+': '+explanation}><Info size={14}/></span>}</div>{values.map((v,i)=><div key={i} className="lab-metric-row"><small>{labels[i]}</small><div className="track"><div style={{width:`${Math.max(0,Math.min(100,v/max*100))}%`,background:colors[i]}}/></div><span>{v.toFixed(digits)}{unit}</span></div>)}</div>}
 
 type FollowupMetric={roc_auc:number;average_precision:number;f1:number;brier:number;calibration:{a:number}};
 function CalibrationFollowup(){

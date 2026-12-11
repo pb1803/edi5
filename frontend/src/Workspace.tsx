@@ -29,11 +29,11 @@ const names:Record<string,string>={random_forest:'Random Forest',xgboost:'XGBoos
 const colors=['#337eb9','#269c91'];
 function label(s:string){return s.replaceAll('_',' ').toLowerCase().replace(/^./,v=>v.toUpperCase())}
 function status(s:string){return s==='BLOCK_RECOMMENDED'?'high':s==='REVIEW'||s==='INCOMPLETE'?'medium':s==='NO_BLOCKING_EVIDENCE'?'low':'neutral'}
-async function read(url:string,body?:unknown){const response=await fetch(url,body===undefined?undefined:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await response.json();if(!response.ok)throw Error(typeof d.detail==='string'?d.detail:'Request failed ('+response.status+')');return d}
+async function read(url:string,body?:unknown){const response=await fetch(url,body===undefined?undefined:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let d;try{d=await response.json()}catch{if(!response.ok)throw Error(`Backend request failed (HTTP ${response.status}). Check server availability and try again.`);throw Error('Backend returned an unreadable JSON response.')}if(!response.ok)throw Error(typeof d.detail==='string'?d.detail:'Request failed ('+response.status+')');return d}
 function repoName(s:string){const x=s.trim().replace(/^https:\/\/github\.com\//,'').replace(/\/$/,'').replace(/\.git$/,'');if(!/^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(x))throw Error('Enter a public GitHub owner/repository or repository URL.');return x}
 async function githubPairs(repository:string,head:string,limit:number):Promise<Pinned[]>{
  const url='https://api.github.com/repos/'+repository+'/commits';
- const get=async(u:string)=>{const r=await fetch(u,{headers:{Accept:'application/vnd.github+json'},credentials:'omit'});if(!r.ok)throw Error('Browser GitHub metadata request failed: '+r.status);return r.json()};
+ const get=async(u:string)=>{const r=await fetch(u,{headers:{Accept:'application/vnd.github+json'},credentials:'omit'});if(!r.ok)throw Error(r.status===403?'GitHub metadata was denied or rate-limited (HTTP 403). Retry later or verify the repository is public.':'Browser GitHub metadata request failed (HTTP '+r.status+').');return r.json()};
  const list:GithubCommit[]=await get(url+'?per_page=40'+(head==='HEAD'?'':'&sha='+encodeURIComponent(head)));
  if(!list.length)throw Error('No commits found');
  const by=new Map(list.map(x=>[x.sha,x]));let current:GithubCommit=list[0];const out:Pinned[]=[];
