@@ -8,19 +8,20 @@
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
-    "react": "19.1.0",
-    "react-dom": "19.1.0",
+    "@dagrejs/dagre": "^3.1.4",
+    "@radix-ui/react-tabs": "1.1.13",
     "@xyflow/react": "12.11.2",
     "lucide-react": "0.511.0",
-    "@radix-ui/react-tabs": "1.1.13"
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
   },
   "devDependencies": {
     "@types/react": "19.1.8",
     "@types/react-dom": "19.1.6",
-    "typescript": "5.8.3",
-    "vite": "6.4.6",
-    "tailwindcss": "3.4.17",
+    "autoprefixer": "10.4.21",
     "postcss": "8.5.34",
-    "autoprefixer": "10.4.21"
+    "tailwindcss": "3.4.17",
+    "typescript": "5.8.3",
+    "vite": "6.4.6"
   }
 }
